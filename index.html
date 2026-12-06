@@ -36,12 +36,12 @@
   #app { display:flex; height:100vh; }
   .sidebar { width:340px; background:var(--bg); border-right:1px solid var(--border);
     display:flex; flex-direction:column; }
-  .sidebar-header { padding:16px; display:flex; align-items:center; gap:12px;
-    border-bottom:1px solid var(--border); cursor:pointer; transition:background 0.2s; }
-  .sidebar-header:hover { background:var(--hover); }
-  .user-info { flex:1; min-width:0; }
+  .sidebar-header { padding:12px 16px; display:flex; align-items:center; gap:12px;
+    border-bottom:1px solid var(--border); }
+  .user-info { flex:1; min-width:0; cursor:pointer; }
+  .user-info:hover .name { color:var(--accent); }
   .user-info .name { font-weight:600; font-size:15px; white-space:nowrap;
-    overflow:hidden; text-overflow:ellipsis; }
+    overflow:hidden; text-overflow:ellipsis; transition:color 0.2s; }
   .user-info .username { font-size:12px; color:var(--text2); }
   
   /* Аватарки */
@@ -51,6 +51,7 @@
   .avatar img { width:100%; height:100%; object-fit:cover; }
   .avatar.small { width:32px; height:32px; font-size:13px; }
   .avatar.mini { width:26px; height:26px; font-size:11px; }
+  .avatar.xlarge { width:100px; height:100px; font-size:40px; margin:0 auto 10px auto; }
 
   .icon-btn { width:36px; height:36px; border-radius:50%; background:var(--bg2);
     border:none; color:var(--text); cursor:pointer; display:flex; align-items:center;
@@ -77,7 +78,8 @@
   .empty-state { flex:1; display:flex; align-items:center; justify-content:center;
     color:var(--text2); font-size:14px; }
   .chat-header { padding:12px 20px; background:var(--bg); border-bottom:1px solid var(--border);
-    display:flex; align-items:center; gap:12px; min-height:60px; }
+    display:flex; align-items:center; gap:12px; min-height:60px; cursor:pointer; transition:background 0.2s; }
+  .chat-header:hover { background:var(--hover); }
   .chat-header .name { font-weight:600; font-size:15px; }
   .chat-header .status { font-size:12px; color:var(--text2); }
   #chat-view { display:flex; flex-direction:column; height:100%; }
@@ -146,9 +148,16 @@
     display:flex; align-items:center; justify-content:center; z-index:200; cursor:pointer; }
   .image-preview img { max-width:90vw; max-height:90vh; }
 
-  .avatar-upload-wrapper { display:flex; flex-direction:column; align-items:center; margin-bottom:16px; }
-  .avatar-upload-wrapper .avatar { width:80px; height:80px; font-size:32px; margin-bottom:8px; }
+  .avatar-upload-wrapper { display:flex; flex-direction:column; align-items:center; margin-bottom:16px; position:relative; }
+  .avatar-upload-wrapper .avatar { width:80px; height:80px; font-size:32px; margin-bottom:8px; cursor:pointer; transition:filter 0.2s; }
+  .avatar-upload-wrapper .avatar:hover { filter:brightness(0.7); }
   .avatar-upload-wrapper button { background:var(--bg2); color:var(--accent); border:1px solid var(--border); padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px; }
+  
+  .member-item { display:flex; align-items:center; justify-content:space-between; padding:8px; border-radius:8px; }
+  .member-item:hover { background:var(--hover); }
+  .member-info { display:flex; align-items:center; gap:10px; }
+  .member-name { font-size:14px; }
+  .kick-btn { background:none; border:none; color:#e74c3c; font-size:16px; cursor:pointer; padding:4px; }
 </style>
 </head>
 <body>
@@ -169,13 +178,13 @@
 
 <div id="app" class="hidden">
   <aside class="sidebar">
-    <!-- Клик по шапке открывает профиль -->
-    <div class="sidebar-header" id="my-profile-btn">
+    <div class="sidebar-header">
       <div class="avatar small" id="my-avatar">?</div>
-      <div class="user-info">
+      <div class="user-info" id="my-profile-btn" title="Редактировать профиль">
         <div class="name" id="my-name">...</div>
         <div class="username" id="my-username">@...</div>
       </div>
+      <button class="icon-btn" id="settings-btn" title="Настройки профиля">⚙️</button>
     </div>
     <div style="padding:8px 16px; display:flex; gap:8px;">
       <button class="icon-btn" id="new-chat-btn" title="Новый чат" style="flex:1; border-radius:8px; width:auto;">+ Новый чат</button>
@@ -188,22 +197,15 @@
   <main class="main">
     <div class="empty-state" id="empty-state">Выберите чат или создайте новый</div>
     <div id="chat-view" class="hidden">
-      <div class="chat-header">
+      <!-- Клик по шапке открывает профиль -->
+      <div class="chat-header" id="chat-header-btn" title="Информация о чате">
         <div class="avatar small" id="chat-avatar">?</div>
         <div style="flex:1;">
           <div class="name" id="chat-name">...</div>
           <div class="status" id="chat-status"></div>
         </div>
-        <button class="icon-btn" id="chat-menu-btn" title="Опции чата">⋮</button>
       </div>
       
-      <div class="chat-menu hidden" id="chat-menu">
-        <button id="menu-add-user" class="hidden">Добавить участника</button>
-        <button id="menu-change-group-avatar" class="hidden">Сменить фото группы</button>
-        <button id="menu-leave-group" class="danger hidden">Выйти из группы</button>
-        <button id="menu-delete-chat" class="danger hidden">Удалить чат</button>
-      </div>
-
       <div class="messages" id="messages"></div>
       <div class="typing-indicator" id="typing-indicator"></div>
       
@@ -244,7 +246,6 @@ const formatTime = (ts) => {
   return d.toLocaleDateString('ru-RU', { day:'2-digit', month:'2-digit' }) + ' ' + d.toTimeString().slice(0,5);
 };
 
-// Универсальная функция отрисовки аватара
 const renderAvatarHtml = (url, name, extraClass = '') => {
   if (url) return `<div class="avatar ${extraClass}"><img src="${url}" alt=""></div>`;
   return `<div class="avatar ${extraClass}">${(name || '?').slice(0,1).toUpperCase()}</div>`;
@@ -312,8 +313,6 @@ async function loadMyProfile() {
   if (data) {
     currentProfile = data;
     profilesCache[currentUser.id] = data;
-    
-    // Обновляем UI
     const displayName = data.full_name || data.username;
     $('my-avatar').outerHTML = renderAvatarHtml(data.avatar_url, displayName, 'small').replace('class="avatar small"', 'class="avatar small" id="my-avatar"');
     $('my-name').textContent = displayName;
@@ -322,9 +321,10 @@ async function loadMyProfile() {
 }
 
 // ================= ЛИЧНЫЙ ПРОФИЛЬ =================
-$('my-profile-btn').addEventListener('click', () => openProfileModal());
+$('settings-btn').addEventListener('click', () => openMyProfileModal());
+$('my-profile-btn').addEventListener('click', () => openMyProfileModal());
 
-function openProfileModal() {
+function openMyProfileModal() {
   const modal = document.createElement('div');
   modal.className = 'modal-backdrop';
   modal.innerHTML = `<div class="modal">
@@ -337,7 +337,7 @@ function openProfileModal() {
     <input id="prof-fullname" placeholder="Ваше имя" value="${escapeHtml(currentProfile.full_name || '')}">
     <textarea id="prof-bio" placeholder="О себе (Bio)...">${escapeHtml(currentProfile.bio || '')}</textarea>
     <div class="btn-row">
-      <button class="btn-secondary" id="prof-cancel">Отмена</button>
+      <button class="btn-secondary" id="prof-cancel">Закрыть</button>
       <button class="btn-primary" id="prof-save">Сохранить</button>
     </div>
   </div>`;
@@ -359,17 +359,13 @@ function openProfileModal() {
       if (upError) return alert('Ошибка загрузки: ' + upError.message);
       
       const { data: pub } = db.storage.from('chat-media').getPublicUrl(path);
-      
-      // Сохраняем в БД
       await db.from('profiles').update({ avatar_url: pub.publicUrl }).eq('id', currentUser.id);
       currentProfile.avatar_url = pub.publicUrl;
       
-      // Обновляем картинку в модалке
       const wrapper = modal.querySelector('.avatar-upload-wrapper');
       wrapper.innerHTML = renderAvatarHtml(pub.publicUrl, currentProfile.full_name) + `<button id="upload-avatar-btn">Загрузить фото</button>`;
       wrapper.querySelector('#upload-avatar-btn').onclick = () => $('avatar-input').click();
       
-      // Обновляем картинку в сайдбаре
       await loadMyProfile();
       renderChatList();
     };
@@ -447,17 +443,131 @@ async function openChat(chatId) {
   
   $('chat-avatar').outerHTML = renderAvatarHtml(chat.displayAvatar, chat.displayName, 'small').replace('class="avatar small"', 'class="avatar small" id="chat-avatar"');
   $('chat-name').textContent = chat.displayName + (chat.is_group ? ' 👥' : '');
-  $('chat-status').textContent = chat.is_group ? chat.members.length + ' участников' : '';
-  
-  $('menu-leave-group').classList.toggle('hidden', !chat.is_group);
-  $('menu-change-group-avatar').classList.toggle('hidden', !chat.is_group);
-  $('menu-delete-chat').classList.toggle('hidden', chat.created_by !== currentUser.id);
-  $('menu-add-user').classList.toggle('hidden', !chat.is_group);
-  $('chat-menu').classList.add('hidden');
+  $('chat-status').textContent = chat.is_group ? chat.members.length + ' участников' : 'Личный чат';
   
   renderChatList();
   await loadMessages(chatId);
   subscribeToChat(chatId);
+}
+
+// ================= ИНФОРМАЦИЯ О ЧАТЕ / ГРУППЕ =================
+$('chat-header-btn').addEventListener('click', () => {
+  if (!currentChatId) return;
+  const chat = chats.find(c => c.id === currentChatId);
+  if (chat) openChatInfo(chat);
+});
+
+function openChatInfo(chat) {
+  const isGroup = chat.is_group;
+  const isCreator = chat.created_by === currentUser.id;
+  
+  const modal = document.createElement('div');
+  modal.className = 'modal-backdrop';
+  
+  // Для группы рендерим список участников
+  let membersHtml = '';
+  if (isGroup) {
+    membersHtml = chat.members.map(m => {
+      const canKick = isCreator && m.id !== currentUser.id;
+      return `<div class="member-item">
+        <div class="member-info">
+          ${renderAvatarHtml(m.avatar_url, m.full_name || m.username, 'small')}
+          <div class="member-name">${escapeHtml(m.full_name || m.username)} ${m.id === currentUser.id ? '(Вы)' : ''}</div>
+        </div>
+        ${canKick ? `<button class="kick-btn" onclick="kickUser('${m.id}')" title="Удалить">✖</button>` : ''}
+      </div>`;
+    }).join('');
+  } else {
+    const other = chat.members.find(m => m.id !== currentUser.id);
+    membersHtml = `<div style="text-align:center; margin-top:10px;">
+      ${renderAvatarHtml(other?.avatar_url, other?.full_name || other?.username, 'xlarge')}
+      <h3>${escapeHtml(other?.full_name || other?.username)}</h3>
+      <p style="color:var(--text2); font-size:14px;">@${escapeHtml(other?.username)}</p>
+      <p style="margin-top:10px; font-size:14px;">${escapeHtml(other?.bio || 'Нет описания')}</p>
+    </div>`;
+  }
+
+  modal.innerHTML = `<div class="modal">
+    <h2>${isGroup ? 'Информация о группе' : 'Профиль'}</h2>
+    
+    ${isGroup ? `
+    <div class="avatar-upload-wrapper">
+      <div id="group-avatar-clickable" style="cursor:pointer;" title="Сменить фото">
+        ${renderAvatarHtml(chat.avatar_url, chat.name, 'xlarge')}
+      </div>
+      <div style="font-weight:bold; font-size:18px; margin-top:8px;">${escapeHtml(chat.name)}</div>
+      <div style="font-size:13px; color:var(--text2); margin-bottom:12px;">${chat.members.length} участников</div>
+    </div>
+    ` : ''}
+
+    ${isGroup ? `<div style="font-weight:600; font-size:14px; margin-bottom:8px; color:var(--text2);">Участники</div>` : ''}
+    <div class="user-list" style="max-height:250px;">
+      ${membersHtml}
+    </div>
+
+    <div class="btn-row" style="flex-direction:column; gap:8px; margin-top:16px;">
+      ${isGroup ? `<button class="btn-primary" onclick="openAddUserToGroupModal()">Добавить участника</button>` : ''}
+      ${isGroup ? `<button class="btn-danger" onclick="leaveGroup(${chat.id})">Выйти из группы</button>` : ''}
+      ${(isGroup && isCreator) ? `<button class="btn-danger" onclick="deleteGroup(${chat.id})">Удалить группу для всех</button>` : ''}
+      <button class="btn-secondary" id="info-close">Закрыть</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+  
+  const close = () => modal.remove();
+  modal.querySelector('#info-close').onclick = close;
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+
+  // Обработчик клика по аватарке группы
+  if (isGroup) {
+    modal.querySelector('#group-avatar-clickable').onclick = () => {
+      $('group-avatar-input').click();
+      $('group-avatar-input').onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const ext = file.name.split('.').pop();
+        const path = `group_avatars/${chat.id}_${Date.now()}.${ext}`;
+        const { error: upError } = await db.storage.from('chat-media').upload(path, file);
+        if (upError) return alert('Ошибка: ' + upError.message);
+        const { data: pub } = db.storage.from('chat-media').getPublicUrl(path);
+        
+        await db.from('chats').update({ avatar_url: pub.publicUrl }).eq('id', chat.id);
+        await loadChats(); 
+        openChat(chat.id);
+        close();
+      };
+    };
+  }
+}
+
+window.leaveGroup = async function(chatId) {
+  if (!confirm('Вы уверены, что хотите выйти?')) return;
+  const { error } = await db.from('chat_members').delete().match({ chat_id: chatId, user_id: currentUser.id });
+  if (error) return alert(error.message);
+  location.reload();
+}
+
+window.deleteGroup = async function(chatId) {
+  if (!confirm('Удалить группу для всех? Это действие необратимо.')) return;
+  const { error } = await db.from('chats').delete().eq('id', chatId);
+  if (error) return alert(error.message);
+  location.reload();
+}
+
+window.kickUser = async function(userId) {
+  if (!confirm('Исключить участника из группы?')) return;
+  const { error } = await db.from('chat_members').delete().match({ chat_id: currentChatId, user_id: userId });
+  if (error) return alert(error.message);
+  document.querySelector('.modal-backdrop').remove(); // Закрыть модалку
+  await loadChats();
+  const chat = chats.find(c => c.id === currentChatId);
+  openChatInfo(chat); // Переоткрыть с обновленным списком
+}
+
+window.openAddUserToGroupModal = function() {
+  // Закрываем текущее окно
+  document.querySelector('.modal-backdrop').remove();
+  openNewChatModal(true);
 }
 
 // ================= СООБЩЕНИЯ =================
@@ -556,7 +666,6 @@ $('message-input').addEventListener('input', (e) => {
 $('emoji-btn').addEventListener('click', (e) => { e.stopPropagation(); $('emoji-picker').classList.toggle('hidden'); });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#emoji-picker') && e.target.id !== 'emoji-btn') $('emoji-picker').classList.add('hidden');
-  if (!e.target.closest('#chat-menu') && e.target.id !== 'chat-menu-btn') $('chat-menu').classList.add('hidden');
 });
 $('emoji-picker').addEventListener('click', (e) => {
   if (e.target.tagName === 'SPAN') {
@@ -566,41 +675,6 @@ $('emoji-picker').addEventListener('click', (e) => {
     input.focus();
     input.selectionStart = input.selectionEnd = start + e.target.textContent.length;
   }
-});
-
-// ================= МЕНЮ ЧАТА =================
-$('chat-menu-btn').addEventListener('click', (e) => { e.stopPropagation(); $('chat-menu').classList.toggle('hidden'); });
-
-$('menu-leave-group').addEventListener('click', async () => {
-  if (!confirm('Выйти из группы?')) return;
-  const { error } = await db.from('chat_members').delete().match({ chat_id: currentChatId, user_id: currentUser.id });
-  if (error) return alert(error.message);
-  location.reload();
-});
-
-$('menu-delete-chat').addEventListener('click', async () => {
-  if (!confirm('Удалить чат для всех? Это действие необратимо.')) return;
-  const { error } = await db.from('chats').delete().eq('id', currentChatId);
-  if (error) return alert(error.message);
-  location.reload();
-});
-
-$('menu-add-user').addEventListener('click', () => openNewChatModal(true));
-
-$('menu-change-group-avatar').addEventListener('click', () => {
-  $('group-avatar-input').click();
-  $('group-avatar-input').onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const ext = file.name.split('.').pop();
-    const path = `group_avatars/${currentChatId}_${Date.now()}.${ext}`;
-    const { error: upError } = await db.storage.from('chat-media').upload(path, file);
-    if (upError) return alert('Ошибка: ' + upError.message);
-    const { data: pub } = db.storage.from('chat-media').getPublicUrl(path);
-    await db.from('chats').update({ avatar_url: pub.publicUrl }).eq('id', currentChatId);
-    await loadChats();
-    openChat(currentChatId);
-  };
 });
 
 // ================= ФАЙЛЫ =================
@@ -721,7 +795,7 @@ async function openNewChatModal(isAddingToGroup = false) {
         const { data: pub } = db.storage.from('chat-media').getPublicUrl(path);
         groupAvatarUrl = pub.publicUrl;
         modal.querySelector('#group-avatar-preview .avatar').innerHTML = `<img src="${pub.publicUrl}">`;
-        e.target.value = ''; // Сброс
+        e.target.value = '';
       };
     };
   }
