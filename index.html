@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Messenger</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<!-- ЗАЩИТА ОТ XSS: Библиотека для очистки HTML -->
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -41,7 +40,7 @@
   .user-info .username { font-size:12px; color:var(--text2); }
   .icon-btn { width:36px; height:36px; border-radius:50%; background:var(--bg2);
     border:none; color:var(--text); cursor:pointer; display:flex; align-items:center;
-    justify-content:center; font-size:16px; flex-shrink:0; }
+    justify-content:center; font-size:16px; flex-shrink:0; position:relative; }
   .icon-btn:hover { background:var(--hover); }
   .search-box { padding:8px 16px; border-bottom:1px solid var(--border); }
   .search-box input { width:100%; padding:8px 12px; background:var(--bg2); border:none;
@@ -60,7 +59,7 @@
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .chat-item-preview { font-size:12px; color:var(--text2);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .main { flex:1; display:flex; flex-direction:column; background:var(--bg2); }
+  .main { flex:1; display:flex; flex-direction:column; background:var(--bg2); position:relative; }
   .empty-state { flex:1; display:flex; align-items:center; justify-content:center;
     color:var(--text2); font-size:14px; }
   .chat-header { padding:12px 20px; background:var(--bg); border-bottom:1px solid var(--border);
@@ -69,17 +68,20 @@
   .chat-header .status { font-size:12px; color:var(--text2); }
   #chat-view { display:flex; flex-direction:column; height:100%; }
   .messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:4px; }
-  .message { display:flex; gap:8px; max-width:70%; align-self:flex-start; }
+  .message { display:flex; gap:8px; max-width:70%; align-self:flex-start; position:relative; }
   .message.out { align-self:flex-end; flex-direction:row-reverse; }
   .message-bubble { background:var(--msg-in); padding:8px 12px; border-radius:12px;
-    font-size:14px; line-height:1.4; word-wrap:break-word; overflow-wrap:break-word; }
+    font-size:14px; line-height:1.4; word-wrap:break-word; overflow-wrap:break-word; position:relative; }
   .message.out .message-bubble { background:var(--msg-out); }
   .message-sender { font-size:12px; font-weight:600; color:var(--accent); margin-bottom:2px; }
   .message-time { font-size:10px; color:var(--text2); margin-top:2px; text-align:right; }
   .message-image { max-width:300px; max-height:300px; border-radius:8px;
     cursor:pointer; display:block; margin-top:4px; }
+  .msg-del-btn { display:none; position:absolute; top:2px; right:2px; background:rgba(0,0,0,0.5); 
+    border:none; color:white; border-radius:50%; width:20px; height:20px; cursor:pointer; font-size:12px; line-height:1; }
+  .message.out:hover .msg-del-btn { display:block; }
   .input-area { padding:12px 20px; background:var(--bg); border-top:1px solid var(--border);
-    display:flex; align-items:flex-end; gap:8px; }
+    display:flex; align-items:flex-end; gap:8px; position:relative; }
   .input-area textarea { flex:1; padding:10px 14px; background:var(--bg2); border:none;
     border-radius:20px; color:var(--text); font-size:14px; resize:none; outline:none;
     max-height:100px; font-family:inherit; }
@@ -88,6 +90,8 @@
   .send-btn:hover { background:#4ba3f0; }
   .typing-indicator { font-size:12px; color:var(--text2); padding:0 20px;
     height:20px; font-style:italic; }
+  
+  /* Модальные окна */
   .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.6);
     display:flex; align-items:center; justify-content:center; z-index:100; }
   .modal { background:var(--bg); border-radius:12px; padding:24px; width:400px;
@@ -106,6 +110,22 @@
     font-size:14px; font-weight:500; }
   .btn-primary { background:var(--accent); color:#fff; }
   .btn-secondary { background:var(--bg2); color:var(--text); }
+  .btn-danger { background:#e74c3c; color:#fff; }
+  
+  /* Выпадающее меню чата */
+  .chat-menu { position:absolute; top:60px; right:20px; background:var(--bg); border:1px solid var(--border);
+    border-radius:8px; padding:8px; z-index:50; display:flex; flex-direction:column; gap:4px; min-width:160px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+  .chat-menu button { background:none; border:none; color:var(--text); padding:10px; text-align:left;
+    cursor:pointer; border-radius:6px; font-size:14px; }
+  .chat-menu button:hover { background:var(--hover); }
+  .chat-menu button.danger { color:#ff5555; }
+  
+  /* Смайлики */
+  .emoji-picker { position:absolute; bottom:70px; left:20px; background:var(--bg); border:1px solid var(--border);
+    border-radius:12px; padding:10px; z-index:50; display:grid; grid-template-columns:repeat(6, 1fr); gap:4px; width:260px; max-height:200px; overflow-y:auto; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+  .emoji-picker span { cursor:pointer; font-size:24px; text-align:center; padding:4px; border-radius:4px; }
+  .emoji-picker span:hover { background:var(--hover); }
+  
   .image-preview { position:fixed; inset:0; background:rgba(0,0,0,.9);
     display:flex; align-items:center; justify-content:center; z-index:200; cursor:pointer; }
   .image-preview img { max-width:90vw; max-height:90vh; }
@@ -146,14 +166,32 @@
     <div id="chat-view" class="hidden">
       <div class="chat-header">
         <div class="avatar small" id="chat-avatar">?</div>
-        <div>
+        <div style="flex:1;">
           <div class="name" id="chat-name">...</div>
           <div class="status" id="chat-status"></div>
         </div>
+        <button class="icon-btn" id="chat-menu-btn" title="Опции чата">⋮</button>
       </div>
+      
+      <!-- Выпадающее меню -->
+      <div class="chat-menu hidden" id="chat-menu">
+        <button id="menu-add-user" class="hidden">Добавить участника</button>
+        <button id="menu-leave-group" class="danger hidden">Выйти из группы</button>
+        <button id="menu-delete-chat" class="danger hidden">Удалить чат</button>
+      </div>
+
       <div class="messages" id="messages"></div>
       <div class="typing-indicator" id="typing-indicator"></div>
+      
+      <!-- Пикер смайликов -->
+      <div class="emoji-picker hidden" id="emoji-picker">
+        <span>😀</span><span>😂</span><span>😍</span><span>😎</span><span>😭</span><span>😡</span>
+        <span>👍</span><span>👎</span><span>❤️</span><span>🔥</span><span>🎉</span><span>💩</span>
+        <span>🤔</span><span>🙄</span><span>😴</span><span>🤯</span><span>🥳</span><span>😇</span>
+      </div>
+
       <div class="input-area">
+        <button class="icon-btn" id="emoji-btn" title="Смайлики">😊</button>
         <button class="icon-btn" id="attach-btn" title="Прикрепить">📎</button>
         <textarea id="message-input" placeholder="Сообщение..." rows="1"></textarea>
         <button class="send-btn" id="send-btn">➤</button>
@@ -164,12 +202,9 @@
 </div>
 
 <script>
-// ================= НАСТРОЙКИ =================
 const SUPABASE_URL = 'https://fjpjdyrdnzypgqkcswbi.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz';
-
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-// ==============================================
 
 let currentUser = null, currentProfile = null, currentChatId = null;
 let chats = [], profilesCache = {};
@@ -185,6 +220,7 @@ const formatTime = (ts) => {
 };
 const initials = (n) => (n || '?').slice(0,1).toUpperCase();
 
+// ================= АВТОРИЗАЦИЯ =================
 $('auth-toggle').addEventListener('click', () => {
   isSignUp = !isSignUp;
   $('auth-username').classList.toggle('hidden', !isSignUp);
@@ -205,7 +241,7 @@ $('auth-submit').addEventListener('click', async () => {
       if (!username || username.length < 3) { $('auth-error').textContent = 'Имя от 3 символов'; return; }
       const { data, error } = await db.auth.signUp({ email, password, options: { data: { username } } });
       if (error) throw error;
-      if (data.user && !data.session) $('auth-error').textContent = 'Подтвердите email в настройках Supabase!';
+      if (data.user && !data.session) $('auth-error').textContent = 'Подтвердите email!';
     } else {
       const { error } = await db.auth.signInWithPassword({ email, password });
       if (error) throw error;
@@ -231,23 +267,17 @@ db.auth.onAuthStateChange(async (event, session) => {
 });
 
 async function loadMyProfile() {
-  let { data, error } = await db.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+  let { data } = await db.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
   if (!data) {
     let base = currentUser.user_metadata?.username || 'user_' + currentUser.id.slice(0,6);
     const { data: newData, error: insError } = await db.from('profiles').insert({ id: currentUser.id, username: base }).select().single();
     if (insError) {
-      console.error("Ошибка:", insError);
       if (insError.code === '23505') {
          const randomName = base + '_' + Math.floor(Math.random() * 9999);
-         const { data: retryData, error: retryError } = await db.from('profiles').insert({ id: currentUser.id, username: randomName }).select().single();
-         if (retryError) alert("Ошибка базы: " + retryError.message);
-         else data = retryData;
-      } else {
-         alert("Ошибка создания профиля: " + insError.message);
-      }
-    } else {
-      data = newData;
-    }
+         const { data: retryData } = await db.from('profiles').insert({ id: currentUser.id, username: randomName }).select().single();
+         data = retryData;
+      } else { alert("Ошибка профиля: " + insError.message); }
+    } else { data = newData; }
   }
   if (data) {
     currentProfile = data;
@@ -258,10 +288,12 @@ async function loadMyProfile() {
   }
 }
 
+// ================= ЧАТЫ =================
 async function loadChats() {
   const { data: mems } = await db.from('chat_members').select('chat_id').eq('user_id', currentUser.id);
   const chatIds = (mems || []).map(m => m.chat_id);
   if (chatIds.length === 0) { chats = []; renderChatList(); return; }
+  
   const { data: chatsData } = await db.from('chats').select('*').in('id', chatIds);
   const { data: allMem } = await db.from('chat_members').select('chat_id,user_id').in('chat_id', chatIds);
   const uids = [...new Set((allMem || []).map(m => m.user_id))];
@@ -305,16 +337,25 @@ async function openChat(chatId) {
   currentChatId = chatId;
   const chat = chats.find(c => c.id === chatId);
   if (!chat) return;
+  
   $('empty-state').classList.add('hidden');
   $('chat-view').classList.remove('hidden');
   $('chat-avatar').textContent = initials(chat.displayName);
   $('chat-name').textContent = chat.displayName + (chat.is_group ? ' 👥' : '');
   $('chat-status').textContent = chat.is_group ? chat.members.length + ' участников' : '';
+  
+  // Настройка меню чата
+  $('menu-leave-group').classList.toggle('hidden', !chat.is_group);
+  $('menu-delete-chat').classList.toggle('hidden', chat.created_by !== currentUser.id);
+  $('menu-add-user').classList.toggle('hidden', !chat.is_group);
+  $('chat-menu').classList.add('hidden'); // Скрываем меню при переключении
+  
   renderChatList();
   await loadMessages(chatId);
   subscribeToChat(chatId);
 }
 
+// ================= СООБЩЕНИЯ =================
 async function loadMessages(chatId) {
   const { data } = await db.from('messages').select('*').eq('chat_id', chatId).order('created_at', { ascending: true }).limit(200);
   const chat = chats.find(c => c.id === chatId);
@@ -328,16 +369,24 @@ function renderMessage(m, chat) {
   const sender = profilesCache[m.sender_id];
   const showSender = !isOut && chat?.is_group;
   
-  // ЗАЩИТА ОТ XSS: DOMPurify очищает текст, оставляя только безопасные переносы строк
   const rawContent = m.content ? m.content.replace(/\n/g, '<br>') : '';
   const safeContent = DOMPurify.sanitize(rawContent, { ALLOWED_TAGS: ['br'] });
 
+  const delBtn = isOut ? `<button class="msg-del-btn" onclick="deleteMessage(${m.id})" title="Удалить">✖</button>` : '';
+
   return `<div class="message ${isOut ? 'out' : ''}" data-msg-id="${m.id}"><div class="message-bubble">
+    ${delBtn}
     ${showSender ? `<div class="message-sender">${escapeHtml(sender?.username || 'User')}</div>` : ''}
     ${safeContent ? `<div>${safeContent}</div>` : ''}
     ${m.media_url ? `<img class="message-image" src="${m.media_url}" alt="media">` : ''}
     <div class="message-time">${formatTime(m.created_at)}</div>
   </div></div>`;
+}
+
+window.deleteMessage = async function(id) {
+  if (!confirm('Удалить сообщение?')) return;
+  const { error } = await db.from('messages').delete().eq('id', id);
+  if (error) alert('Ошибка удаления: ' + error.message);
 }
 
 function appendMessage(m) {
@@ -370,22 +419,17 @@ async function sendMessage(mediaUrl = null) {
   if (!content && !mediaUrl) return;
   if (!currentChatId) return;
   input.value = ''; input.style.height = 'auto';
+  $('emoji-picker').classList.add('hidden'); // скрыть смайлы
   
   const { data, error } = await db.from('messages').insert({
     chat_id: currentChatId, sender_id: currentUser.id, content: content || null, media_url: mediaUrl
   }).select().single();
 
   if (error) { 
-    // Обработка ошибки Rate Limit
-    if (error.message.includes('Слишком много сообщений')) {
-      alert('Слишком много сообщений. Подождите немного.');
-    } else {
-      console.error(error); 
-      alert('Ошибка отправки: ' + error.message); 
-    }
+    if (error.message.includes('Слишком много сообщений')) alert('Слишком много сообщений. Подождите.');
+    else alert('Ошибка: ' + error.message); 
     return; 
   }
-  
   appendMessage(data);
   const chat = chats.find(c => c.id === currentChatId);
   if (chat) { chat.lastMessage = data; renderChatList(); }
@@ -399,6 +443,55 @@ $('message-input').addEventListener('input', (e) => {
   broadcastTyping();
 });
 
+// ================= СМАЙЛИКИ =================
+$('emoji-btn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  $('emoji-picker').classList.toggle('hidden');
+});
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#emoji-picker') && e.target.id !== 'emoji-btn') {
+    $('emoji-picker').classList.add('hidden');
+  }
+  if (!e.target.closest('#chat-menu') && e.target.id !== 'chat-menu-btn') {
+    $('chat-menu').classList.add('hidden');
+  }
+});
+
+$('emoji-picker').addEventListener('click', (e) => {
+  if (e.target.tagName === 'SPAN') {
+    const input = $('message-input');
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    input.value = input.value.substring(0, start) + e.target.textContent + input.value.substring(end);
+    input.focus();
+    input.selectionStart = input.selectionEnd = start + e.target.textContent.length;
+  }
+});
+
+// ================= МЕНЮ ЧАТА =================
+$('chat-menu-btn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  $('chat-menu').classList.toggle('hidden');
+});
+
+$('menu-leave-group').addEventListener('click', async () => {
+  if (!confirm('Выйти из группы?')) return;
+  const { error } = await db.from('chat_members').delete().match({ chat_id: currentChatId, user_id: currentUser.id });
+  if (error) return alert(error.message);
+  location.reload();
+});
+
+$('menu-delete-chat').addEventListener('click', async () => {
+  if (!confirm('Удалить чат для всех? Это действие необратимо.')) return;
+  const { error } = await db.from('chats').delete().eq('id', currentChatId);
+  if (error) return alert(error.message);
+  location.reload();
+});
+
+$('menu-add-user').addEventListener('click', () => openNewChatModal(true));
+
+// ================= ЗАГРУЗКА ФАЙЛОВ =================
 $('attach-btn').addEventListener('click', () => $('file-input').click());
 $('file-input').addEventListener('change', async (e) => {
   const file = e.target.files[0];
@@ -413,6 +506,7 @@ $('file-input').addEventListener('change', async (e) => {
   e.target.value = '';
 });
 
+// ================= REALTIME =================
 function subscribeGlobal() {
   if (globalChannel) db.removeChannel(globalChannel);
   globalChannel = db.channel('global-messages')
@@ -428,11 +522,14 @@ function subscribeToChat(chatId) {
   if (messagesChannel) db.removeChannel(messagesChannel);
   if (typingChannel) db.removeChannel(typingChannel);
   
-  // ЗАЩИТА REALTIME: Используем приватные каналы ({ config: { private: true } })
-  // Это не даст посторонним подписаться на чат, даже если они узнают его ID.
   messagesChannel = db.channel('messages-' + chatId, { config: { private: true } })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `chat_id=eq.${chatId}` },
-      (payload) => appendMessage(payload.new)).subscribe();
+      (payload) => appendMessage(payload.new))
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages', filter: `chat_id=eq.${chatId}` },
+      (payload) => {
+         const el = document.querySelector(`[data-msg-id="${payload.old.id}"]`);
+         if (el) el.remove();
+      }).subscribe();
       
   typingChannel = db.channel('typing-' + chatId, { config: { private: true } })
     .on('broadcast', { event: 'typing' }, (payload) => {
@@ -455,31 +552,34 @@ function updateTypingIndicator() {
 }
 setInterval(updateTypingIndicator, 1000);
 
-$('new-chat-btn').addEventListener('click', () => openNewChatModal());
+// ================= НОВЫЙ ЧАТ / ДОБАВЛЕНИЕ В ГРУППУ =================
+$('new-chat-btn').addEventListener('click', () => openNewChatModal(false));
 
-async function openNewChatModal() {
+async function openNewChatModal(isAddingToGroup = false) {
   const modal = document.createElement('div');
   modal.className = 'modal-backdrop';
   modal.innerHTML = `<div class="modal">
-    <h2>Новый чат</h2>
-    <input id="modal-search" placeholder="Поиск по имени пользователя...">
+    <h2>${isAddingToGroup ? 'Добавить в группу' : 'Новый чат'}</h2>
+    <input id="modal-search" placeholder="Поиск по имени...">
     <div class="user-list" id="modal-users"></div>
+    ${!isAddingToGroup ? `
     <input id="modal-group-name" placeholder="Название группы" class="hidden">
     <div style="margin:8px 0;display:flex;gap:8px;align-items:center;">
       <input type="checkbox" id="modal-is-group" style="width:auto;margin:0;">
       <label for="modal-is-group" style="font-size:13px;cursor:pointer;">Групповой чат</label>
-    </div>
+    </div>` : ''}
     <div class="btn-row">
       <button class="btn-secondary" id="modal-cancel">Отмена</button>
-      <button class="btn-primary" id="modal-create">Создать</button>
+      <button class="btn-primary" id="modal-create">${isAddingToGroup ? 'Добавить' : 'Создать'}</button>
     </div></div>`;
   document.body.appendChild(modal);
   const selected = new Set();
   const close = () => modal.remove();
   modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
   modal.querySelector('#modal-cancel').onclick = close;
+  
   const isGroupCb = modal.querySelector('#modal-is-group');
-  isGroupCb.onchange = () => modal.querySelector('#modal-group-name').classList.toggle('hidden', !isGroupCb.checked);
+  if(isGroupCb) isGroupCb.onchange = () => modal.querySelector('#modal-group-name').classList.toggle('hidden', !isGroupCb.checked);
   
   const render = async () => {
     const q = modal.querySelector('#modal-search').value.trim();
@@ -505,7 +605,17 @@ async function openNewChatModal() {
   await render();
   
   modal.querySelector('#modal-create').onclick = async () => {
-    if (selected.size === 0) return alert('Выберите хотя бы одного пользователя');
+    if (selected.size === 0) return alert('Выберите пользователя');
+    
+    if (isAddingToGroup) {
+      const members = [...selected].map(uid => ({ chat_id: currentChatId, user_id: uid }));
+      const { error } = await db.from('chat_members').insert(members);
+      if (error) return alert(error.message);
+      close(); 
+      await loadChats(); openChat(currentChatId);
+      return;
+    }
+
     const isGroup = isGroupCb.checked;
     const groupName = modal.querySelector('#modal-group-name').value.trim();
     if (isGroup) {
@@ -518,6 +628,7 @@ async function openNewChatModal() {
     } else {
       if (selected.size !== 1) return alert('Для личного чата выберите одного');
       const otherId = [...selected][0];
+      // Проверка на существующий ЛС
       let existing = null;
       const { data: myMems } = await db.from('chat_members').select('chat_id').eq('user_id', currentUser.id);
       const myIds = (myMems || []).map(m => m.chat_id);
@@ -529,6 +640,7 @@ async function openNewChatModal() {
         }
       }
       if (existing) { close(); await loadChats(); openChat(existing); return; }
+      
       const { data: chat, error } = await db.from('chats').insert({ is_group: false }).select().single();
       if (error) return alert(error.message);
       await db.from('chat_members').insert([{ chat_id: chat.id, user_id: currentUser.id }, { chat_id: chat.id, user_id: otherId }]);
