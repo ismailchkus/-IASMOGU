@@ -173,7 +173,6 @@
         <button class="icon-btn" id="chat-menu-btn" title="Опции чата">⋮</button>
       </div>
       
-      <!-- Выпадающее меню -->
       <div class="chat-menu hidden" id="chat-menu">
         <button id="menu-add-user" class="hidden">Добавить участника</button>
         <button id="menu-leave-group" class="danger hidden">Выйти из группы</button>
@@ -183,7 +182,6 @@
       <div class="messages" id="messages"></div>
       <div class="typing-indicator" id="typing-indicator"></div>
       
-      <!-- Пикер смайликов -->
       <div class="emoji-picker hidden" id="emoji-picker">
         <span>😀</span><span>😂</span><span>😍</span><span>😎</span><span>😭</span><span>😡</span>
         <span>👍</span><span>👎</span><span>❤️</span><span>🔥</span><span>🎉</span><span>💩</span>
@@ -344,11 +342,10 @@ async function openChat(chatId) {
   $('chat-name').textContent = chat.displayName + (chat.is_group ? ' 👥' : '');
   $('chat-status').textContent = chat.is_group ? chat.members.length + ' участников' : '';
   
-  // Настройка меню чата
   $('menu-leave-group').classList.toggle('hidden', !chat.is_group);
   $('menu-delete-chat').classList.toggle('hidden', chat.created_by !== currentUser.id);
   $('menu-add-user').classList.toggle('hidden', !chat.is_group);
-  $('chat-menu').classList.add('hidden'); // Скрываем меню при переключении
+  $('chat-menu').classList.add('hidden');
   
   renderChatList();
   await loadMessages(chatId);
@@ -419,7 +416,7 @@ async function sendMessage(mediaUrl = null) {
   if (!content && !mediaUrl) return;
   if (!currentChatId) return;
   input.value = ''; input.style.height = 'auto';
-  $('emoji-picker').classList.add('hidden'); // скрыть смайлы
+  $('emoji-picker').classList.add('hidden');
   
   const { data, error } = await db.from('messages').insert({
     chat_id: currentChatId, sender_id: currentUser.id, content: content || null, media_url: mediaUrl
@@ -610,7 +607,7 @@ async function openNewChatModal(isAddingToGroup = false) {
     if (isAddingToGroup) {
       const members = [...selected].map(uid => ({ chat_id: currentChatId, user_id: uid }));
       const { error } = await db.from('chat_members').insert(members);
-      if (error) return alert(error.message);
+      if (error) return alert('Ошибка добавления: ' + error.message);
       close(); 
       await loadChats(); openChat(currentChatId);
       return;
@@ -618,16 +615,27 @@ async function openNewChatModal(isAddingToGroup = false) {
 
     const isGroup = isGroupCb.checked;
     const groupName = modal.querySelector('#modal-group-name').value.trim();
+    
     if (isGroup) {
       if (!groupName) return alert('Введите название группы');
+      // 1. Создаем группу
       const { data: chat, error } = await db.from('chats').insert({ name: groupName, is_group: true }).select().single();
-      if (error) return alert(error.message);
+      if (error) return alert('Ошибка создания группы: ' + error.message);
+      
+      // 2. Добавляем участников
       const members = [currentUser.id, ...selected].map(uid => ({ chat_id: chat.id, user_id: uid }));
-      await db.from('chat_members').insert(members);
+      const { error: memError } = await db.from('chat_members').insert(members);
+      if (memError) {
+        alert('Ошибка добавления участников: ' + memError.message);
+        await db.from('chats').delete().eq('id', chat.id); // откат
+        return;
+      }
+      
       close(); await loadChats(); openChat(chat.id);
     } else {
       if (selected.size !== 1) return alert('Для личного чата выберите одного');
       const otherId = [...selected][0];
+      
       // Проверка на существующий ЛС
       let existing = null;
       const { data: myMems } = await db.from('chat_members').select('chat_id').eq('user_id', currentUser.id);
@@ -641,9 +649,21 @@ async function openNewChatModal(isAddingToGroup = false) {
       }
       if (existing) { close(); await loadChats(); openChat(existing); return; }
       
+      // 1. Создаем личный чат
       const { data: chat, error } = await db.from('chats').insert({ is_group: false }).select().single();
-      if (error) return alert(error.message);
-      await db.from('chat_members').insert([{ chat_id: chat.id, user_id: currentUser.id }, { chat_id: chat.id, user_id: otherId }]);
+      if (error) return alert('Ошибка создания чата: ' + error.message);
+      
+      // 2. Добавляем двух участников
+      const { error: memError } = await db.from('chat_members').insert([
+        { chat_id: chat.id, user_id: currentUser.id }, 
+        { chat_id: chat.id, user_id: otherId }
+      ]);
+      if (memError) {
+        alert('Ошибка добавления участников: ' + memError.message);
+        await db.from('chats').delete().eq('id', chat.id); // откат
+        return;
+      }
+      
       close(); await loadChats(); openChat(chat.id);
     }
   };
