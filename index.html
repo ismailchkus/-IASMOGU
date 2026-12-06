@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Messenger Pro + Mistral</title>
+<title>Messenger Pro + OpenRouter</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
 <style>
@@ -202,8 +202,8 @@
   @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
   @keyframes slideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
 
-  /* Mistral Chat */
-  #mistral-chat .modal { max-width: 500px; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+  /* OpenRouter Chat */
+  #openrouter-chat .modal { max-width: 500px; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
   .ai-header { padding: 16px; background: var(--ai-bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
   .ai-header .avatar { background: linear-gradient(135deg, #f97316, #ef4444); font-size: 24px; }
   .ai-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-height: 300px; max-height: 50vh; }
@@ -265,7 +265,7 @@
     </div>
     <div style="padding:10px 16px; display:flex; gap:10px;">
       <button class="icon-btn" id="new-chat-btn" style="flex:1; border-radius:10px; width:auto; font-size:14px; font-weight:600;">+ Новый чат</button>
-      <button class="icon-btn" id="mistral-btn" title="Спросить Mistral" style="background: var(--ai-bg); font-size: 18px;">🤖</button>
+      <button class="icon-btn" id="openrouter-btn" title="Спросить AI" style="background: var(--ai-bg); font-size: 18px;">🤖</button>
       <button class="icon-btn" id="logout-btn" title="Выйти">⎋</button>
     </div>
     <div class="search-box"><input id="chat-search" placeholder="Поиск..."></div>
@@ -333,20 +333,20 @@
   </div>
 </div>
 
-<!-- Mistral Chat Modal -->
-<div class="modal-backdrop hidden" id="mistral-chat">
+<!-- OpenRouter Chat Modal -->
+<div class="modal-backdrop hidden" id="openrouter-chat">
   <div class="modal">
     <div class="ai-header">
       <div class="avatar small">🤖</div>
       <div style="flex:1;">
-        <div style="font-weight:600; font-size:16px; color:var(--text);">Mistral AI</div>
-        <div style="font-size:12px; color:var(--text2);">Ассистент (open-mistral-7b)</div>
+        <div style="font-weight:600; font-size:16px; color:var(--text);">OpenRouter AI</div>
+        <div style="font-size:12px; color:var(--text2);">Автовыбор бесплатной модели</div>
       </div>
       <button class="icon-btn" id="ai-settings-btn" title="Настройки API" style="width:30px; height:30px;">⚙️</button>
       <button class="icon-btn" id="ai-close-btn" title="Закрыть" style="width:30px; height:30px;">✖</button>
     </div>
     <div class="ai-messages" id="ai-messages">
-      <div class="ai-msg bot">Привет! Я Mistral. Чем могу помочь?</div>
+      <div class="ai-msg bot">Привет! Я подключен через OpenRouter. Задай любой вопрос, и я выберу лучшую бесплатную модель для ответа.</div>
     </div>
     <div class="ai-input-area">
       <input type="text" id="ai-input" placeholder="Спросите что-нибудь..." autocomplete="off">
@@ -365,7 +365,7 @@ let chats = [], profilesCache = {};
 let messagesChannel = null, typingChannel = null, globalChannel = null;
 let typingUsers = {}, isSignUp = false;
 let unreadCounts = {}; 
-let mistralKey = localStorage.getItem('mistral_api_key') || '';
+let openrouterKey = localStorage.getItem('openrouter_api_key') || '';
 
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (s) => s ? String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) : '';
@@ -1339,30 +1339,30 @@ async function openNewChatModal(isAddingToGroup = false) {
   };
 }
 
-// ================= MISTRAL AI =================
-$('mistral-btn').addEventListener('click', () => {
-  $('mistral-chat').classList.remove('hidden');
-  if (!mistralKey) {
-    setTimeout(() => alert('Пожалуйста, укажите ваш Mistral API Key в настройках (шестеренка в окне AI).'), 100);
+// ================= OPENROUTER AI =================
+$('openrouter-btn').addEventListener('click', () => {
+  $('openrouter-chat').classList.remove('hidden');
+  if (!openrouterKey) {
+    setTimeout(() => alert('Пожалуйста, укажите ваш OpenRouter API Key в настройках (шестеренка в окне AI).'), 100);
   }
 });
 
-$('ai-close-btn').addEventListener('click', () => $('mistral-chat').classList.add('hidden'));
+$('ai-close-btn').addEventListener('click', () => $('openrouter-chat').classList.add('hidden'));
 
 $('ai-settings-btn').addEventListener('click', () => {
-  const key = prompt('Введите ваш Mistral API Key:', mistralKey);
+  const key = prompt('Введите ваш OpenRouter API Key:', openrouterKey);
   if (key !== null) {
-    mistralKey = key.trim();
-    localStorage.setItem('mistral_api_key', mistralKey);
-    showToast('Настройки сохранены', 'Mistral API Key обновлен.');
+    openrouterKey = key.trim();
+    localStorage.setItem('openrouter_api_key', openrouterKey);
+    showToast('Настройки сохранены', 'OpenRouter API Key обновлен.');
   }
 });
 
-async function sendToMistral() {
+async function sendToOpenRouter() {
   const input = $('ai-input');
   const text = input.value.trim();
   if (!text) return;
-  if (!mistralKey) { alert('Сначала укажите API Key в настройках.'); return; }
+  if (!openrouterKey) { alert('Сначала укажите API Key в настройках.'); return; }
 
   // Добавляем сообщение пользователя
   $('ai-messages').insertAdjacentHTML('beforeend', `<div class="ai-msg user">${escapeHtml(text)}</div>`);
@@ -1375,14 +1375,16 @@ async function sendToMistral() {
   $('ai-messages').scrollTop = $('ai-messages').scrollHeight;
 
   try {
-    const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${mistralKey}`
+        'Authorization': `Bearer ${openrouterKey}`,
+        'HTTP-Referer': 'https://ismailchus.github.io/ASMOGU/',
+        'X-Title': 'Messenger Pro'
       },
       body: JSON.stringify({
-        model: 'open-mistral-7b', // Бесплатная и быстрая модель
+        model: 'openrouter/free', // Автоматический выбор бесплатной модели
         messages: [{ role: 'user', content: text }],
         stream: false
       })
@@ -1395,7 +1397,8 @@ async function sendToMistral() {
       const botReply = data.choices[0].message.content;
       $('ai-messages').insertAdjacentHTML('beforeend', `<div class="ai-msg bot">${escapeHtml(botReply).replace(/\n/g, '<br>')}</div>`);
     } else {
-      $('ai-messages').insertAdjacentHTML('beforeend', `<div class="ai-msg bot" style="color:var(--danger);">Ошибка: ${data.message || data.error?.message || 'Неизвестная ошибка'}</div>`);
+      const errorMsg = data.error?.message || data.message || 'Неизвестная ошибка';
+      $('ai-messages').insertAdjacentHTML('beforeend', `<div class="ai-msg bot" style="color:var(--danger);">Ошибка: ${errorMsg}</div>`);
     }
   } catch (err) {
     document.getElementById(loadingId).remove();
@@ -1404,8 +1407,8 @@ async function sendToMistral() {
   $('ai-messages').scrollTop = $('ai-messages').scrollHeight;
 }
 
-$('ai-send-btn').addEventListener('click', sendToMistral);
-$('ai-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendToMistral(); });
+$('ai-send-btn').addEventListener('click', sendToOpenRouter);
+$('ai-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendToOpenRouter(); });
 </script>
 </body>
 </html>
