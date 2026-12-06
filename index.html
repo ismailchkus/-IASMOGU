@@ -166,7 +166,7 @@
 const SUPABASE_URL = 'https://fjpjdyrdnzypgqkcswbi.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz';
 
-// Переменная называется db, чтобы 100% избежать конфликта с библиотекой
+// Используем имя db, чтобы избежать конфликта с библиотекой
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // ==============================================
 
@@ -204,7 +204,7 @@ $('auth-submit').addEventListener('click', async () => {
       if (!username || username.length < 3) { $('auth-error').textContent = 'Имя от 3 символов'; return; }
       const { data, error } = await db.auth.signUp({ email, password, options: { data: { username } } });
       if (error) throw error;
-      if (data.user && !data.session) $('auth-error').textContent = 'Подтвердите email или отключите confirm email в Supabase';
+      if (data.user && !data.session) $('auth-error').textContent = 'Подтвердите email в настройках Supabase!';
     } else {
       const { error } = await db.auth.signInWithPassword({ email, password });
       if (error) throw error;
@@ -230,21 +230,35 @@ db.auth.onAuthStateChange(async (event, session) => {
 });
 
 async function loadMyProfile() {
-  let { data } = await db.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+  let { data, error } = await db.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+  
   if (!data) {
-    const base = currentUser.user_metadata?.username || 'user_' + currentUser.id.slice(0,6);
-    const ins = await db.from('profiles').insert({ id: currentUser.id, username: base }).select().single();
-    if (ins.error) {
-      const u2 = base + '_' + Math.floor(Math.random()*9999);
-      const ins2 = await db.from('profiles').insert({ id: currentUser.id, username: u2 }).select().single();
-      data = ins2.data;
-    } else data = ins.data;
+    let base = currentUser.user_metadata?.username || 'user_' + currentUser.id.slice(0,6);
+    const { data: newData, error: insError } = await db.from('profiles').insert({ id: currentUser.id, username: base }).select().single();
+    
+    if (insError) {
+      console.error("Ошибка:", insError);
+      // Если имя занято, добавляем цифры
+      if (insError.code === '23505') {
+         const randomName = base + '_' + Math.floor(Math.random() * 9999);
+         const { data: retryData, error: retryError } = await db.from('profiles').insert({ id: currentUser.id, username: randomName }).select().single();
+         if (retryError) alert("Ошибка базы: " + retryError.message);
+         else data = retryData;
+      } else {
+         alert("Ошибка создания профиля: " + insError.message);
+      }
+    } else {
+      data = newData;
+    }
   }
-  currentProfile = data;
-  profilesCache[currentUser.id] = data;
-  $('my-avatar').textContent = initials(data?.username);
-  $('my-name').textContent = data?.username || 'User';
-  $('my-username').textContent = '@' + (data?.username || '');
+
+  if (data) {
+    currentProfile = data;
+    profilesCache[currentUser.id] = data;
+    $('my-avatar').textContent = initials(data.username);
+    $('my-name').textContent = data.username;
+    $('my-username').textContent = '@' + data.username;
+  }
 }
 
 async function loadChats() {
@@ -256,12 +270,14 @@ async function loadChats() {
   const uids = [...new Set((allMem || []).map(m => m.user_id))];
   const { data: profs } = await db.from('profiles').select('*').in('id', uids);
   (profs || []).forEach(p => profilesCache[p.id] = p);
+  
   chats = (chatsData || []).map(c => {
     const mem = (allMem || []).filter(m => m.chat_id === c.id).map(m => profilesCache[m.user_id]).filter(Boolean);
     let name = c.name;
     if (!c.is_group) { const other = mem.find(m => m.id !== currentUser.id); name = other?.username || 'Пользователь'; }
     return { ...c, members: mem, displayName: name || 'Чат' };
   });
+  
   const { data: lastMsgs } = await db.from('messages').select('*').in('chat_id', chatIds).order('created_at', { ascending: false });
   const last = {};
   (lastMsgs || []).forEach(m => { if (!last[m.chat_id]) last[m.chat_id] = m; });
@@ -447,6 +463,7 @@ async function openNewChatModal() {
   modal.querySelector('#modal-cancel').onclick = close;
   const isGroupCb = modal.querySelector('#modal-is-group');
   isGroupCb.onchange = () => modal.querySelector('#modal-group-name').classList.toggle('hidden', !isGroupCb.checked);
+  
   const render = async () => {
     const q = modal.querySelector('#modal-search').value.trim();
     const { data } = await db.from('profiles').select('*').neq('id', currentUser.id).ilike('username', `%${q}%`).limit(20);
@@ -460,8 +477,10 @@ async function openNewChatModal() {
       el.classList.toggle('selected');
     });
   };
+  
   modal.querySelector('#modal-search').oninput = render;
   await render();
+  
   modal.querySelector('#modal-create').onclick = async () => {
     if (selected.size === 0) return alert('Выберите хотя бы одного пользователя');
     const isGroup = isGroupCb.checked;
