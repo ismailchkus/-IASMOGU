@@ -166,7 +166,6 @@
 const SUPABASE_URL = 'https://fjpjdyrdnzypgqkcswbi.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz';
 
-// Используем имя db, чтобы избежать конфликта с библиотекой
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // ==============================================
 
@@ -231,14 +230,11 @@ db.auth.onAuthStateChange(async (event, session) => {
 
 async function loadMyProfile() {
   let { data, error } = await db.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
-  
   if (!data) {
     let base = currentUser.user_metadata?.username || 'user_' + currentUser.id.slice(0,6);
     const { data: newData, error: insError } = await db.from('profiles').insert({ id: currentUser.id, username: base }).select().single();
-    
     if (insError) {
       console.error("Ошибка:", insError);
-      // Если имя занято, добавляем цифры
       if (insError.code === '23505') {
          const randomName = base + '_' + Math.floor(Math.random() * 9999);
          const { data: retryData, error: retryError } = await db.from('profiles').insert({ id: currentUser.id, username: randomName }).select().single();
@@ -251,7 +247,6 @@ async function loadMyProfile() {
       data = newData;
     }
   }
-
   if (data) {
     currentProfile = data;
     profilesCache[currentUser.id] = data;
@@ -466,8 +461,15 @@ async function openNewChatModal() {
   
   const render = async () => {
     const q = modal.querySelector('#modal-search').value.trim();
-    const { data } = await db.from('profiles').select('*').neq('id', currentUser.id).ilike('username', `%${q}%`).limit(20);
     const cont = modal.querySelector('#modal-users');
+    
+    // ✨ ИСПРАВЛЕНИЕ: Если поле пустое, ничего не ищем и не показываем
+    if (q.length === 0) {
+      cont.innerHTML = '<div style="padding:12px;color:var(--text2);font-size:13px;text-align:center;">Введите имя для поиска</div>';
+      return;
+    }
+
+    const { data } = await db.from('profiles').select('*').neq('id', currentUser.id).ilike('username', `%${q}%`).limit(20);
     if (!data || data.length === 0) { cont.innerHTML = '<div style="padding:12px;color:var(--text2);font-size:13px;text-align:center;">Не найдено</div>'; return; }
     cont.innerHTML = data.map(u => `<div class="user-item ${selected.has(u.id) ? 'selected' : ''}" data-id="${u.id}">
       <div class="avatar small">${initials(u.username)}</div><div>${escapeHtml(u.username)}</div></div>`).join('');
@@ -479,7 +481,7 @@ async function openNewChatModal() {
   };
   
   modal.querySelector('#modal-search').oninput = render;
-  await render();
+  await render(); // Вызовется один раз при открытии и покажет "Введите имя..."
   
   modal.querySelector('#modal-create').onclick = async () => {
     if (selected.size === 0) return alert('Выберите хотя бы одного пользователя');
@@ -487,7 +489,7 @@ async function openNewChatModal() {
     const groupName = modal.querySelector('#modal-group-name').value.trim();
     if (isGroup) {
       if (!groupName) return alert('Введите название группы');
-      const { data: chat, error } = await db.from('chats').insert({ name: groupName, is_group: true, created_by: currentUser.id }).select().single();
+      const { data: chat, error } = await db.from('chats').insert({ name: groupName, is_group: true }).select().single();
       if (error) return alert(error.message);
       const members = [currentUser.id, ...selected].map(uid => ({ chat_id: chat.id, user_id: uid }));
       await db.from('chat_members').insert(members);
@@ -506,7 +508,7 @@ async function openNewChatModal() {
         }
       }
       if (existing) { close(); await loadChats(); openChat(existing); return; }
-      const { data: chat, error } = await db.from('chats').insert({ is_group: false, created_by: currentUser.id }).select().single();
+      const { data: chat, error } = await db.from('chats').insert({ is_group: false }).select().single();
       if (error) return alert(error.message);
       await db.from('chat_members').insert([{ chat_id: chat.id, user_id: currentUser.id }, { chat_id: chat.id, user_id: otherId }]);
       close(); await loadChats(); openChat(chat.id);
