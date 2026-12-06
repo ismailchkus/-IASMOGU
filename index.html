@@ -162,10 +162,12 @@
 </div>
 
 <script>
+// Настройки проекта
 const SUPABASE_URL = 'https://fjpjdyrdnzypgqkcswbi.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz';
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// ИСПРАВЛЕНИЕ: Переменная называется supabaseClient, чтобы не конфликтовать с библиотекой
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let currentUser = null, currentProfile = null, currentChatId = null;
 let chats = [], profilesCache = {};
@@ -199,19 +201,19 @@ $('auth-submit').addEventListener('click', async () => {
   try {
     if (isSignUp) {
       if (!username || username.length < 3) { $('auth-error').textContent = 'Имя от 3 символов'; return; }
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username } } });
+      const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { username } } });
       if (error) throw error;
       if (data.user && !data.session) $('auth-error').textContent = 'Подтвердите email или отключите confirm email в Supabase';
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) throw error;
     }
   } catch (e) { $('auth-error').textContent = e.message || 'Ошибка'; }
 });
 
-$('logout-btn').addEventListener('click', async () => { await supabase.auth.signOut(); location.reload(); });
+$('logout-btn').addEventListener('click', async () => { await supabaseClient.auth.signOut(); location.reload(); });
 
-supabase.auth.onAuthStateChange(async (event, session) => {
+supabaseClient.auth.onAuthStateChange(async (event, session) => {
   if (session?.user) {
     currentUser = session.user;
     await loadMyProfile();
@@ -227,13 +229,13 @@ supabase.auth.onAuthStateChange(async (event, session) => {
 });
 
 async function loadMyProfile() {
-  let { data } = await supabase.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+  let { data } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
   if (!data) {
     const base = currentUser.user_metadata?.username || 'user_' + currentUser.id.slice(0,6);
-    const ins = await supabase.from('profiles').insert({ id: currentUser.id, username: base }).select().single();
+    const ins = await supabaseClient.from('profiles').insert({ id: currentUser.id, username: base }).select().single();
     if (ins.error) {
       const u2 = base + '_' + Math.floor(Math.random()*9999);
-      const ins2 = await supabase.from('profiles').insert({ id: currentUser.id, username: u2 }).select().single();
+      const ins2 = await supabaseClient.from('profiles').insert({ id: currentUser.id, username: u2 }).select().single();
       data = ins2.data;
     } else data = ins.data;
   }
@@ -245,13 +247,13 @@ async function loadMyProfile() {
 }
 
 async function loadChats() {
-  const { data: mems } = await supabase.from('chat_members').select('chat_id').eq('user_id', currentUser.id);
+  const { data: mems } = await supabaseClient.from('chat_members').select('chat_id').eq('user_id', currentUser.id);
   const chatIds = (mems || []).map(m => m.chat_id);
   if (chatIds.length === 0) { chats = []; renderChatList(); return; }
-  const { data: chatsData } = await supabase.from('chats').select('*').in('id', chatIds);
-  const { data: allMem } = await supabase.from('chat_members').select('chat_id,user_id').in('chat_id', chatIds);
+  const { data: chatsData } = await supabaseClient.from('chats').select('*').in('id', chatIds);
+  const { data: allMem } = await supabaseClient.from('chat_members').select('chat_id,user_id').in('chat_id', chatIds);
   const uids = [...new Set((allMem || []).map(m => m.user_id))];
-  const { data: profs } = await supabase.from('profiles').select('*').in('id', uids);
+  const { data: profs } = await supabaseClient.from('profiles').select('*').in('id', uids);
   (profs || []).forEach(p => profilesCache[p.id] = p);
   chats = (chatsData || []).map(c => {
     const mem = (allMem || []).filter(m => m.chat_id === c.id).map(m => profilesCache[m.user_id]).filter(Boolean);
@@ -259,7 +261,7 @@ async function loadChats() {
     if (!c.is_group) { const other = mem.find(m => m.id !== currentUser.id); name = other?.username || 'Пользователь'; }
     return { ...c, members: mem, displayName: name || 'Чат' };
   });
-  const { data: lastMsgs } = await supabase.from('messages').select('*').in('chat_id', chatIds).order('created_at', { ascending: false });
+  const { data: lastMsgs } = await supabaseClient.from('messages').select('*').in('chat_id', chatIds).order('created_at', { ascending: false });
   const last = {};
   (lastMsgs || []).forEach(m => { if (!last[m.chat_id]) last[m.chat_id] = m; });
   chats.forEach(c => c.lastMessage = last[c.id]);
@@ -300,7 +302,7 @@ async function openChat(chatId) {
 }
 
 async function loadMessages(chatId) {
-  const { data } = await supabase.from('messages').select('*').eq('chat_id', chatId).order('created_at', { ascending: true }).limit(200);
+  const { data } = await supabaseClient.from('messages').select('*').eq('chat_id', chatId).order('created_at', { ascending: true }).limit(200);
   const chat = chats.find(c => c.id === chatId);
   $('messages').innerHTML = (data || []).map(m => renderMessage(m, chat)).join('');
   attachImageHandlers();
@@ -350,7 +352,7 @@ async function sendMessage(mediaUrl = null) {
   if (!content && !mediaUrl) return;
   if (!currentChatId) return;
   input.value = ''; input.style.height = 'auto';
-  const { data, error } = await supabase.from('messages').insert({
+  const { data, error } = await supabaseClient.from('messages').insert({
     chat_id: currentChatId, sender_id: currentUser.id, content: content || null, media_url: mediaUrl
   }).select().single();
   if (error) { console.error(error); alert('Ошибка отправки'); return; }
@@ -374,16 +376,16 @@ $('file-input').addEventListener('change', async (e) => {
   if (file.size > 10 * 1024 * 1024) { alert('Файл > 10MB'); return; }
   const ext = file.name.split('.').pop();
   const path = `${currentChatId}/${Date.now()}.${ext}`;
-  const { error } = await supabase.storage.from('chat-media').upload(path, file);
+  const { error } = await supabaseClient.storage.from('chat-media').upload(path, file);
   if (error) { alert('Ошибка загрузки: ' + error.message); return; }
-  const { data: pub } = supabase.storage.from('chat-media').getPublicUrl(path);
+  const { data: pub } = supabaseClient.storage.from('chat-media').getPublicUrl(path);
   await sendMessage(pub.publicUrl);
   e.target.value = '';
 });
 
 function subscribeGlobal() {
-  if (globalChannel) supabase.removeChannel(globalChannel);
-  globalChannel = supabase.channel('global-messages')
+  if (globalChannel) supabaseClient.removeChannel(globalChannel);
+  globalChannel = supabaseClient.channel('global-messages')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
       const m = payload.new;
       const chat = chats.find(c => c.id === m.chat_id);
@@ -393,12 +395,12 @@ function subscribeGlobal() {
 }
 
 function subscribeToChat(chatId) {
-  if (messagesChannel) supabase.removeChannel(messagesChannel);
-  if (typingChannel) supabase.removeChannel(typingChannel);
-  messagesChannel = supabase.channel('messages-' + chatId)
+  if (messagesChannel) supabaseClient.removeChannel(messagesChannel);
+  if (typingChannel) supabaseClient.removeChannel(typingChannel);
+  messagesChannel = supabaseClient.channel('messages-' + chatId)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `chat_id=eq.${chatId}` },
       (payload) => appendMessage(payload.new)).subscribe();
-  typingChannel = supabase.channel('typing-' + chatId)
+  typingChannel = supabaseClient.channel('typing-' + chatId)
     .on('broadcast', { event: 'typing' }, (payload) => {
       if (payload.payload.user_id === currentUser.id) return;
       typingUsers[payload.payload.user_id] = Date.now();
@@ -446,7 +448,7 @@ async function openNewChatModal() {
   isGroupCb.onchange = () => modal.querySelector('#modal-group-name').classList.toggle('hidden', !isGroupCb.checked);
   const render = async () => {
     const q = modal.querySelector('#modal-search').value.trim();
-    const { data } = await supabase.from('profiles').select('*').neq('id', currentUser.id).ilike('username', `%${q}%`).limit(20);
+    const { data } = await supabaseClient.from('profiles').select('*').neq('id', currentUser.id).ilike('username', `%${q}%`).limit(20);
     const cont = modal.querySelector('#modal-users');
     if (!data || data.length === 0) { cont.innerHTML = '<div style="padding:12px;color:var(--text2);font-size:13px;text-align:center;">Не найдено</div>'; return; }
     cont.innerHTML = data.map(u => `<div class="user-item ${selected.has(u.id) ? 'selected' : ''}" data-id="${u.id}">
@@ -465,28 +467,28 @@ async function openNewChatModal() {
     const groupName = modal.querySelector('#modal-group-name').value.trim();
     if (isGroup) {
       if (!groupName) return alert('Введите название группы');
-      const { data: chat, error } = await supabase.from('chats').insert({ name: groupName, is_group: true, created_by: currentUser.id }).select().single();
+      const { data: chat, error } = await supabaseClient.from('chats').insert({ name: groupName, is_group: true, created_by: currentUser.id }).select().single();
       if (error) return alert(error.message);
       const members = [currentUser.id, ...selected].map(uid => ({ chat_id: chat.id, user_id: uid }));
-      await supabase.from('chat_members').insert(members);
+      await supabaseClient.from('chat_members').insert(members);
       close(); await loadChats(); openChat(chat.id);
     } else {
       if (selected.size !== 1) return alert('Для личного чата выберите одного');
       const otherId = [...selected][0];
       let existing = null;
-      const { data: myMems } = await supabase.from('chat_members').select('chat_id').eq('user_id', currentUser.id);
+      const { data: myMems } = await supabaseClient.from('chat_members').select('chat_id').eq('user_id', currentUser.id);
       const myIds = (myMems || []).map(m => m.chat_id);
       if (myIds.length > 0) {
-        const { data: shared } = await supabase.from('chat_members').select('chat_id').eq('user_id', otherId).in('chat_id', myIds);
+        const { data: shared } = await supabaseClient.from('chat_members').select('chat_id').eq('user_id', otherId).in('chat_id', myIds);
         if (shared && shared.length > 0) {
-          const { data: dms } = await supabase.from('chats').select('id').in('id', shared.map(m => m.chat_id)).eq('is_group', false).limit(1);
+          const { data: dms } = await supabaseClient.from('chats').select('id').in('id', shared.map(m => m.chat_id)).eq('is_group', false).limit(1);
           if (dms && dms.length > 0) existing = dms[0].id;
         }
       }
       if (existing) { close(); await loadChats(); openChat(existing); return; }
-      const { data: chat, error } = await supabase.from('chats').insert({ is_group: false, created_by: currentUser.id }).select().single();
+      const { data: chat, error } = await supabaseClient.from('chats').insert({ is_group: false, created_by: currentUser.id }).select().single();
       if (error) return alert(error.message);
-      await supabase.from('chat_members').insert([{ chat_id: chat.id, user_id: currentUser.id }, { chat_id: chat.id, user_id: otherId }]);
+      await supabaseClient.from('chat_members').insert([{ chat_id: chat.id, user_id: currentUser.id }, { chat_id: chat.id, user_id: otherId }]);
       close(); await loadChats(); openChat(chat.id);
     }
   };
