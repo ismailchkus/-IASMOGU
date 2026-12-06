@@ -16,6 +16,8 @@
   body { font-family: -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
     background: var(--bg2); color: var(--text); height: 100vh; overflow: hidden; }
   .hidden { display: none !important; }
+  
+  /* Auth */
   #auth-screen { display:flex; align-items:center; justify-content:center; height:100vh;
     background: linear-gradient(135deg,#17212b,#0e1621); }
   .auth-box { background:var(--bg); padding:40px; border-radius:12px; width:360px; max-width:90vw; }
@@ -29,19 +31,33 @@
   .auth-switch { text-align:center; margin-top:16px; color:var(--text2); font-size:13px; }
   .auth-switch a { color:var(--accent); cursor:pointer; }
   .auth-error { color:#ff5555; font-size:13px; text-align:center; margin-top:12px; min-height:18px; }
+  
+  /* App */
   #app { display:flex; height:100vh; }
   .sidebar { width:340px; background:var(--bg); border-right:1px solid var(--border);
     display:flex; flex-direction:column; }
   .sidebar-header { padding:16px; display:flex; align-items:center; gap:12px;
-    border-bottom:1px solid var(--border); }
+    border-bottom:1px solid var(--border); cursor:pointer; transition:background 0.2s; }
+  .sidebar-header:hover { background:var(--hover); }
   .user-info { flex:1; min-width:0; }
   .user-info .name { font-weight:600; font-size:15px; white-space:nowrap;
     overflow:hidden; text-overflow:ellipsis; }
   .user-info .username { font-size:12px; color:var(--text2); }
+  
+  /* Аватарки */
+  .avatar { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,#3390ec,#7b68ee);
+    display:flex; align-items:center; justify-content:center; font-weight:600;
+    color:#fff; flex-shrink:0; font-size:16px; overflow:hidden; }
+  .avatar img { width:100%; height:100%; object-fit:cover; }
+  .avatar.small { width:32px; height:32px; font-size:13px; }
+  .avatar.mini { width:26px; height:26px; font-size:11px; }
+
   .icon-btn { width:36px; height:36px; border-radius:50%; background:var(--bg2);
     border:none; color:var(--text); cursor:pointer; display:flex; align-items:center;
     justify-content:center; font-size:16px; flex-shrink:0; position:relative; }
   .icon-btn:hover { background:var(--hover); }
+  
+  /* Chats */
   .search-box { padding:8px 16px; border-bottom:1px solid var(--border); }
   .search-box input { width:100%; padding:8px 12px; background:var(--bg2); border:none;
     border-radius:8px; color:var(--text); font-size:13px; outline:none; }
@@ -50,15 +66,13 @@
     cursor:pointer; border-bottom:1px solid var(--border); }
   .chat-item:hover { background:var(--hover); }
   .chat-item.active { background:var(--active); }
-  .avatar { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,#3390ec,#7b68ee);
-    display:flex; align-items:center; justify-content:center; font-weight:600;
-    color:#fff; flex-shrink:0; font-size:16px; }
-  .avatar.small { width:32px; height:32px; font-size:13px; }
   .chat-item-info { flex:1; min-width:0; }
   .chat-item-name { font-weight:500; font-size:14px; margin-bottom:2px;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .chat-item-preview { font-size:12px; color:var(--text2);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  
+  /* Main */
   .main { flex:1; display:flex; flex-direction:column; background:var(--bg2); position:relative; }
   .empty-state { flex:1; display:flex; align-items:center; justify-content:center;
     color:var(--text2); font-size:14px; }
@@ -67,19 +81,22 @@
   .chat-header .name { font-weight:600; font-size:15px; }
   .chat-header .status { font-size:12px; color:var(--text2); }
   #chat-view { display:flex; flex-direction:column; height:100%; }
-  .messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:4px; }
-  .message { display:flex; gap:8px; max-width:70%; align-self:flex-start; position:relative; }
-  .message.out { align-self:flex-end; flex-direction:row-reverse; }
+  .messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:8px; }
+  
+  /* Сообщения */
+  .message-row { display:flex; gap:8px; align-self:flex-start; max-width:80%; }
+  .message-row.out { align-self:flex-end; flex-direction:row-reverse; }
   .message-bubble { background:var(--msg-in); padding:8px 12px; border-radius:12px;
     font-size:14px; line-height:1.4; word-wrap:break-word; overflow-wrap:break-word; position:relative; }
-  .message.out .message-bubble { background:var(--msg-out); }
+  .message-row.out .message-bubble { background:var(--msg-out); }
   .message-sender { font-size:12px; font-weight:600; color:var(--accent); margin-bottom:2px; }
-  .message-time { font-size:10px; color:var(--text2); margin-top:2px; text-align:right; }
+  .message-time { font-size:10px; color:var(--text2); margin-top:4px; text-align:right; }
   .message-image { max-width:300px; max-height:300px; border-radius:8px;
     cursor:pointer; display:block; margin-top:4px; }
-  .msg-del-btn { display:none; position:absolute; top:2px; right:2px; background:rgba(0,0,0,0.5); 
-    border:none; color:white; border-radius:50%; width:20px; height:20px; cursor:pointer; font-size:12px; line-height:1; }
-  .message.out:hover .msg-del-btn { display:block; }
+  .msg-del-btn { display:none; position:absolute; top:-8px; right:-8px; background:#e74c3c; 
+    border:none; color:white; border-radius:50%; width:20px; height:20px; cursor:pointer; font-size:12px; line-height:1; align-items:center; justify-content:center; }
+  .message-bubble:hover .msg-del-btn { display:flex; }
+  
   .input-area { padding:12px 20px; background:var(--bg); border-top:1px solid var(--border);
     display:flex; align-items:flex-end; gap:8px; position:relative; }
   .input-area textarea { flex:1; padding:10px 14px; background:var(--bg2); border:none;
@@ -91,15 +108,16 @@
   .typing-indicator { font-size:12px; color:var(--text2); padding:0 20px;
     height:20px; font-style:italic; }
   
-  /* Модальные окна */
+  /* Modals */
   .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.6);
     display:flex; align-items:center; justify-content:center; z-index:100; }
   .modal { background:var(--bg); border-radius:12px; padding:24px; width:400px;
-    max-width:90vw; max-height:80vh; overflow-y:auto; }
-  .modal h2 { font-size:18px; margin-bottom:16px; }
-  .modal input { width:100%; padding:10px 12px; background:var(--bg2);
+    max-width:90vw; max-height:90vh; overflow-y:auto; }
+  .modal h2 { font-size:18px; margin-bottom:16px; text-align:center; }
+  .modal input, .modal textarea { width:100%; padding:10px 12px; background:var(--bg2);
     border:1px solid var(--border); border-radius:8px; color:var(--text);
-    font-size:14px; margin-bottom:12px; outline:none; }
+    font-size:14px; margin-bottom:12px; outline:none; font-family:inherit; }
+  .modal textarea { resize:none; height:80px; }
   .user-list { max-height:300px; overflow-y:auto; margin-bottom:12px; }
   .user-item { padding:8px; display:flex; align-items:center; gap:10px;
     cursor:pointer; border-radius:8px; }
@@ -112,7 +130,6 @@
   .btn-secondary { background:var(--bg2); color:var(--text); }
   .btn-danger { background:#e74c3c; color:#fff; }
   
-  /* Выпадающее меню чата */
   .chat-menu { position:absolute; top:60px; right:20px; background:var(--bg); border:1px solid var(--border);
     border-radius:8px; padding:8px; z-index:50; display:flex; flex-direction:column; gap:4px; min-width:160px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
   .chat-menu button { background:none; border:none; color:var(--text); padding:10px; text-align:left;
@@ -120,7 +137,6 @@
   .chat-menu button:hover { background:var(--hover); }
   .chat-menu button.danger { color:#ff5555; }
   
-  /* Смайлики */
   .emoji-picker { position:absolute; bottom:70px; left:20px; background:var(--bg); border:1px solid var(--border);
     border-radius:12px; padding:10px; z-index:50; display:grid; grid-template-columns:repeat(6, 1fr); gap:4px; width:260px; max-height:200px; overflow-y:auto; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
   .emoji-picker span { cursor:pointer; font-size:24px; text-align:center; padding:4px; border-radius:4px; }
@@ -129,6 +145,10 @@
   .image-preview { position:fixed; inset:0; background:rgba(0,0,0,.9);
     display:flex; align-items:center; justify-content:center; z-index:200; cursor:pointer; }
   .image-preview img { max-width:90vw; max-height:90vh; }
+
+  .avatar-upload-wrapper { display:flex; flex-direction:column; align-items:center; margin-bottom:16px; }
+  .avatar-upload-wrapper .avatar { width:80px; height:80px; font-size:32px; margin-bottom:8px; }
+  .avatar-upload-wrapper button { background:var(--bg2); color:var(--accent); border:1px solid var(--border); padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px; }
 </style>
 </head>
 <body>
@@ -149,18 +169,22 @@
 
 <div id="app" class="hidden">
   <aside class="sidebar">
-    <div class="sidebar-header">
+    <!-- Клик по шапке открывает профиль -->
+    <div class="sidebar-header" id="my-profile-btn">
       <div class="avatar small" id="my-avatar">?</div>
       <div class="user-info">
         <div class="name" id="my-name">...</div>
         <div class="username" id="my-username">@...</div>
       </div>
-      <button class="icon-btn" id="new-chat-btn" title="Новый чат">+</button>
+    </div>
+    <div style="padding:8px 16px; display:flex; gap:8px;">
+      <button class="icon-btn" id="new-chat-btn" title="Новый чат" style="flex:1; border-radius:8px; width:auto;">+ Новый чат</button>
       <button class="icon-btn" id="logout-btn" title="Выйти">⎋</button>
     </div>
     <div class="search-box"><input id="chat-search" placeholder="Поиск чатов..."></div>
     <div class="chat-list" id="chat-list"></div>
   </aside>
+  
   <main class="main">
     <div class="empty-state" id="empty-state">Выберите чат или создайте новый</div>
     <div id="chat-view" class="hidden">
@@ -175,6 +199,7 @@
       
       <div class="chat-menu hidden" id="chat-menu">
         <button id="menu-add-user" class="hidden">Добавить участника</button>
+        <button id="menu-change-group-avatar" class="hidden">Сменить фото группы</button>
         <button id="menu-leave-group" class="danger hidden">Выйти из группы</button>
         <button id="menu-delete-chat" class="danger hidden">Удалить чат</button>
       </div>
@@ -195,6 +220,8 @@
         <button class="send-btn" id="send-btn">➤</button>
       </div>
       <input type="file" id="file-input" class="hidden" accept="image/*">
+      <input type="file" id="avatar-input" class="hidden" accept="image/*">
+      <input type="file" id="group-avatar-input" class="hidden" accept="image/*">
     </div>
   </main>
 </div>
@@ -216,7 +243,12 @@ const formatTime = (ts) => {
   if (d.toDateString() === n.toDateString()) return d.toTimeString().slice(0,5);
   return d.toLocaleDateString('ru-RU', { day:'2-digit', month:'2-digit' }) + ' ' + d.toTimeString().slice(0,5);
 };
-const initials = (n) => (n || '?').slice(0,1).toUpperCase();
+
+// Универсальная функция отрисовки аватара
+const renderAvatarHtml = (url, name, extraClass = '') => {
+  if (url) return `<div class="avatar ${extraClass}"><img src="${url}" alt=""></div>`;
+  return `<div class="avatar ${extraClass}">${(name || '?').slice(0,1).toUpperCase()}</div>`;
+};
 
 // ================= АВТОРИЗАЦИЯ =================
 $('auth-toggle').addEventListener('click', () => {
@@ -268,11 +300,11 @@ async function loadMyProfile() {
   let { data } = await db.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
   if (!data) {
     let base = currentUser.user_metadata?.username || 'user_' + currentUser.id.slice(0,6);
-    const { data: newData, error: insError } = await db.from('profiles').insert({ id: currentUser.id, username: base }).select().single();
+    const { data: newData, error: insError } = await db.from('profiles').insert({ id: currentUser.id, username: base, full_name: base }).select().single();
     if (insError) {
       if (insError.code === '23505') {
          const randomName = base + '_' + Math.floor(Math.random() * 9999);
-         const { data: retryData } = await db.from('profiles').insert({ id: currentUser.id, username: randomName }).select().single();
+         const { data: retryData } = await db.from('profiles').insert({ id: currentUser.id, username: randomName, full_name: randomName }).select().single();
          data = retryData;
       } else { alert("Ошибка профиля: " + insError.message); }
     } else { data = newData; }
@@ -280,10 +312,79 @@ async function loadMyProfile() {
   if (data) {
     currentProfile = data;
     profilesCache[currentUser.id] = data;
-    $('my-avatar').textContent = initials(data.username);
-    $('my-name').textContent = data.username;
+    
+    // Обновляем UI
+    const displayName = data.full_name || data.username;
+    $('my-avatar').outerHTML = renderAvatarHtml(data.avatar_url, displayName, 'small').replace('class="avatar small"', 'class="avatar small" id="my-avatar"');
+    $('my-name').textContent = displayName;
     $('my-username').textContent = '@' + data.username;
   }
+}
+
+// ================= ЛИЧНЫЙ ПРОФИЛЬ =================
+$('my-profile-btn').addEventListener('click', () => openProfileModal());
+
+function openProfileModal() {
+  const modal = document.createElement('div');
+  modal.className = 'modal-backdrop';
+  modal.innerHTML = `<div class="modal">
+    <h2>Мой профиль</h2>
+    <div class="avatar-upload-wrapper">
+      ${renderAvatarHtml(currentProfile.avatar_url, currentProfile.full_name || currentProfile.username)}
+      <button id="upload-avatar-btn">Загрузить фото</button>
+    </div>
+    <input id="prof-username" placeholder="Username (@...)" value="${escapeHtml(currentProfile.username)}" disabled style="opacity:0.6;">
+    <input id="prof-fullname" placeholder="Ваше имя" value="${escapeHtml(currentProfile.full_name || '')}">
+    <textarea id="prof-bio" placeholder="О себе (Bio)...">${escapeHtml(currentProfile.bio || '')}</textarea>
+    <div class="btn-row">
+      <button class="btn-secondary" id="prof-cancel">Отмена</button>
+      <button class="btn-primary" id="prof-save">Сохранить</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+  
+  const close = () => modal.remove();
+  modal.querySelector('#prof-cancel').onclick = close;
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+
+  modal.querySelector('#upload-avatar-btn').onclick = () => {
+    $('avatar-input').click();
+    $('avatar-input').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop();
+      const path = `avatars/${currentUser.id}_${Date.now()}.${ext}`;
+      
+      const { error: upError } = await db.storage.from('chat-media').upload(path, file);
+      if (upError) return alert('Ошибка загрузки: ' + upError.message);
+      
+      const { data: pub } = db.storage.from('chat-media').getPublicUrl(path);
+      
+      // Сохраняем в БД
+      await db.from('profiles').update({ avatar_url: pub.publicUrl }).eq('id', currentUser.id);
+      currentProfile.avatar_url = pub.publicUrl;
+      
+      // Обновляем картинку в модалке
+      const wrapper = modal.querySelector('.avatar-upload-wrapper');
+      wrapper.innerHTML = renderAvatarHtml(pub.publicUrl, currentProfile.full_name) + `<button id="upload-avatar-btn">Загрузить фото</button>`;
+      wrapper.querySelector('#upload-avatar-btn').onclick = () => $('avatar-input').click();
+      
+      // Обновляем картинку в сайдбаре
+      await loadMyProfile();
+      renderChatList();
+    };
+  };
+
+  modal.querySelector('#prof-save').onclick = async () => {
+    const full_name = modal.querySelector('#prof-fullname').value.trim();
+    const bio = modal.querySelector('#prof-bio').value.trim();
+    
+    const { error } = await db.from('profiles').update({ full_name, bio }).eq('id', currentUser.id);
+    if (error) return alert(error.message);
+    
+    await loadMyProfile();
+    close();
+  };
 }
 
 // ================= ЧАТЫ =================
@@ -301,8 +402,13 @@ async function loadChats() {
   chats = (chatsData || []).map(c => {
     const mem = (allMem || []).filter(m => m.chat_id === c.id).map(m => profilesCache[m.user_id]).filter(Boolean);
     let name = c.name;
-    if (!c.is_group) { const other = mem.find(m => m.id !== currentUser.id); name = other?.username || 'Пользователь'; }
-    return { ...c, members: mem, displayName: name || 'Чат' };
+    let avatar = c.avatar_url;
+    if (!c.is_group) { 
+      const other = mem.find(m => m.id !== currentUser.id); 
+      name = other?.full_name || other?.username || 'Пользователь'; 
+      avatar = other?.avatar_url;
+    }
+    return { ...c, members: mem, displayName: name || 'Чат', displayAvatar: avatar };
   });
   
   const { data: lastMsgs } = await db.from('messages').select('*').in('chat_id', chatIds).order('created_at', { ascending: false });
@@ -320,7 +426,7 @@ function renderChatList() {
   if (filtered.length === 0) { list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text2);font-size:13px;">Нет чатов</div>'; return; }
   list.innerHTML = filtered.map(c => `
     <div class="chat-item ${c.id === currentChatId ? 'active' : ''}" data-chat-id="${c.id}">
-      <div class="avatar">${initials(c.displayName)}</div>
+      ${renderAvatarHtml(c.displayAvatar, c.displayName)}
       <div class="chat-item-info">
         <div class="chat-item-name">${escapeHtml(c.displayName)}${c.is_group ? ' 👥' : ''}</div>
         <div class="chat-item-preview">${c.lastMessage ? escapeHtml((c.lastMessage.content || '[медиа]').slice(0,40)) : 'Нет сообщений'}</div>
@@ -338,11 +444,13 @@ async function openChat(chatId) {
   
   $('empty-state').classList.add('hidden');
   $('chat-view').classList.remove('hidden');
-  $('chat-avatar').textContent = initials(chat.displayName);
+  
+  $('chat-avatar').outerHTML = renderAvatarHtml(chat.displayAvatar, chat.displayName, 'small').replace('class="avatar small"', 'class="avatar small" id="chat-avatar"');
   $('chat-name').textContent = chat.displayName + (chat.is_group ? ' 👥' : '');
   $('chat-status').textContent = chat.is_group ? chat.members.length + ' участников' : '';
   
   $('menu-leave-group').classList.toggle('hidden', !chat.is_group);
+  $('menu-change-group-avatar').classList.toggle('hidden', !chat.is_group);
   $('menu-delete-chat').classList.toggle('hidden', chat.created_by !== currentUser.id);
   $('menu-add-user').classList.toggle('hidden', !chat.is_group);
   $('chat-menu').classList.add('hidden');
@@ -368,16 +476,20 @@ function renderMessage(m, chat) {
   
   const rawContent = m.content ? m.content.replace(/\n/g, '<br>') : '';
   const safeContent = DOMPurify.sanitize(rawContent, { ALLOWED_TAGS: ['br'] });
-
   const delBtn = isOut ? `<button class="msg-del-btn" onclick="deleteMessage(${m.id})" title="Удалить">✖</button>` : '';
+  
+  const senderAvatar = (!isOut && chat?.is_group) ? renderAvatarHtml(sender?.avatar_url, sender?.full_name || sender?.username, 'mini') : '';
 
-  return `<div class="message ${isOut ? 'out' : ''}" data-msg-id="${m.id}"><div class="message-bubble">
-    ${delBtn}
-    ${showSender ? `<div class="message-sender">${escapeHtml(sender?.username || 'User')}</div>` : ''}
-    ${safeContent ? `<div>${safeContent}</div>` : ''}
-    ${m.media_url ? `<img class="message-image" src="${m.media_url}" alt="media">` : ''}
-    <div class="message-time">${formatTime(m.created_at)}</div>
-  </div></div>`;
+  return `<div class="message-row ${isOut ? 'out' : ''}" data-msg-id="${m.id}">
+    ${senderAvatar}
+    <div class="message-bubble">
+      ${delBtn}
+      ${showSender ? `<div class="message-sender">${escapeHtml(sender?.full_name || sender?.username || 'User')}</div>` : ''}
+      ${safeContent ? `<div>${safeContent}</div>` : ''}
+      ${m.media_url ? `<img class="message-image" src="${m.media_url}" alt="media">` : ''}
+      <div class="message-time">${formatTime(m.created_at)}</div>
+    </div>
+  </div>`;
 }
 
 window.deleteMessage = async function(id) {
@@ -441,36 +553,23 @@ $('message-input').addEventListener('input', (e) => {
 });
 
 // ================= СМАЙЛИКИ =================
-$('emoji-btn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  $('emoji-picker').classList.toggle('hidden');
-});
-
+$('emoji-btn').addEventListener('click', (e) => { e.stopPropagation(); $('emoji-picker').classList.toggle('hidden'); });
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('#emoji-picker') && e.target.id !== 'emoji-btn') {
-    $('emoji-picker').classList.add('hidden');
-  }
-  if (!e.target.closest('#chat-menu') && e.target.id !== 'chat-menu-btn') {
-    $('chat-menu').classList.add('hidden');
-  }
+  if (!e.target.closest('#emoji-picker') && e.target.id !== 'emoji-btn') $('emoji-picker').classList.add('hidden');
+  if (!e.target.closest('#chat-menu') && e.target.id !== 'chat-menu-btn') $('chat-menu').classList.add('hidden');
 });
-
 $('emoji-picker').addEventListener('click', (e) => {
   if (e.target.tagName === 'SPAN') {
     const input = $('message-input');
     const start = input.selectionStart;
-    const end = input.selectionEnd;
-    input.value = input.value.substring(0, start) + e.target.textContent + input.value.substring(end);
+    input.value = input.value.substring(0, start) + e.target.textContent + input.value.substring(input.selectionEnd);
     input.focus();
     input.selectionStart = input.selectionEnd = start + e.target.textContent.length;
   }
 });
 
 // ================= МЕНЮ ЧАТА =================
-$('chat-menu-btn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  $('chat-menu').classList.toggle('hidden');
-});
+$('chat-menu-btn').addEventListener('click', (e) => { e.stopPropagation(); $('chat-menu').classList.toggle('hidden'); });
 
 $('menu-leave-group').addEventListener('click', async () => {
   if (!confirm('Выйти из группы?')) return;
@@ -488,14 +587,30 @@ $('menu-delete-chat').addEventListener('click', async () => {
 
 $('menu-add-user').addEventListener('click', () => openNewChatModal(true));
 
-// ================= ЗАГРУЗКА ФАЙЛОВ =================
+$('menu-change-group-avatar').addEventListener('click', () => {
+  $('group-avatar-input').click();
+  $('group-avatar-input').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const ext = file.name.split('.').pop();
+    const path = `group_avatars/${currentChatId}_${Date.now()}.${ext}`;
+    const { error: upError } = await db.storage.from('chat-media').upload(path, file);
+    if (upError) return alert('Ошибка: ' + upError.message);
+    const { data: pub } = db.storage.from('chat-media').getPublicUrl(path);
+    await db.from('chats').update({ avatar_url: pub.publicUrl }).eq('id', currentChatId);
+    await loadChats();
+    openChat(currentChatId);
+  };
+});
+
+// ================= ФАЙЛЫ =================
 $('attach-btn').addEventListener('click', () => $('file-input').click());
 $('file-input').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file || !currentChatId) return;
   if (file.size > 10 * 1024 * 1024) { alert('Файл > 10MB'); return; }
   const ext = file.name.split('.').pop();
-  const path = `${currentChatId}/${Date.now()}.${ext}`;
+  const path = `messages/${currentChatId}/${Date.now()}.${ext}`;
   const { error } = await db.storage.from('chat-media').upload(path, file);
   if (error) { alert('Ошибка загрузки: ' + error.message); return; }
   const { data: pub } = db.storage.from('chat-media').getPublicUrl(path);
@@ -544,7 +659,7 @@ function broadcastTyping() {
 function updateTypingIndicator() {
   const now = Date.now();
   Object.keys(typingUsers).forEach(uid => { if (now - typingUsers[uid] > 3000) delete typingUsers[uid]; });
-  const names = Object.keys(typingUsers).map(uid => profilesCache[uid]?.username || 'Кто-то');
+  const names = Object.keys(typingUsers).map(uid => profilesCache[uid]?.full_name || profilesCache[uid]?.username || 'Кто-то');
   $('typing-indicator').textContent = names.length ? `${names.join(', ')} печатает…` : '';
 }
 setInterval(updateTypingIndicator, 1000);
@@ -557,40 +672,70 @@ async function openNewChatModal(isAddingToGroup = false) {
   modal.className = 'modal-backdrop';
   modal.innerHTML = `<div class="modal">
     <h2>${isAddingToGroup ? 'Добавить в группу' : 'Новый чат'}</h2>
+    
+    ${!isAddingToGroup ? `
+    <div class="avatar-upload-wrapper" id="group-avatar-preview">
+      <div class="avatar">👥</div>
+      <button id="upload-group-btn" style="display:none;">Фото группы</button>
+    </div>` : ''}
+
     <input id="modal-search" placeholder="Поиск по имени...">
     <div class="user-list" id="modal-users"></div>
+    
     ${!isAddingToGroup ? `
     <input id="modal-group-name" placeholder="Название группы" class="hidden">
     <div style="margin:8px 0;display:flex;gap:8px;align-items:center;">
       <input type="checkbox" id="modal-is-group" style="width:auto;margin:0;">
       <label for="modal-is-group" style="font-size:13px;cursor:pointer;">Групповой чат</label>
     </div>` : ''}
+    
     <div class="btn-row">
       <button class="btn-secondary" id="modal-cancel">Отмена</button>
       <button class="btn-primary" id="modal-create">${isAddingToGroup ? 'Добавить' : 'Создать'}</button>
     </div></div>`;
   document.body.appendChild(modal);
+  
+  let groupAvatarUrl = null;
   const selected = new Set();
   const close = () => modal.remove();
   modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
   modal.querySelector('#modal-cancel').onclick = close;
   
   const isGroupCb = modal.querySelector('#modal-is-group');
-  if(isGroupCb) isGroupCb.onchange = () => modal.querySelector('#modal-group-name').classList.toggle('hidden', !isGroupCb.checked);
-  
+  if(isGroupCb) {
+    isGroupCb.onchange = () => {
+      modal.querySelector('#modal-group-name').classList.toggle('hidden', !isGroupCb.checked);
+      modal.querySelector('#upload-group-btn').style.display = isGroupCb.checked ? 'block' : 'none';
+    };
+  }
+
+  if (!isAddingToGroup) {
+    modal.querySelector('#upload-group-btn').onclick = () => {
+      $('group-avatar-input').click();
+      $('group-avatar-input').onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const ext = file.name.split('.').pop();
+        const path = `group_temp/${Date.now()}.${ext}`;
+        await db.storage.from('chat-media').upload(path, file);
+        const { data: pub } = db.storage.from('chat-media').getPublicUrl(path);
+        groupAvatarUrl = pub.publicUrl;
+        modal.querySelector('#group-avatar-preview .avatar').innerHTML = `<img src="${pub.publicUrl}">`;
+        e.target.value = ''; // Сброс
+      };
+    };
+  }
+
   const render = async () => {
     const q = modal.querySelector('#modal-search').value.trim();
     const cont = modal.querySelector('#modal-users');
-    
-    if (q.length === 0) {
-      cont.innerHTML = '<div style="padding:12px;color:var(--text2);font-size:13px;text-align:center;">Введите имя для поиска</div>';
-      return;
-    }
+    if (q.length === 0) { cont.innerHTML = '<div style="padding:12px;color:var(--text2);font-size:13px;text-align:center;">Введите имя для поиска</div>'; return; }
 
-    const { data } = await db.from('profiles').select('*').neq('id', currentUser.id).ilike('username', `%${q}%`).limit(20);
+    const { data } = await db.from('profiles').select('*').neq('id', currentUser.id).or(`username.ilike.%${q}%,full_name.ilike.%${q}%`).limit(20);
     if (!data || data.length === 0) { cont.innerHTML = '<div style="padding:12px;color:var(--text2);font-size:13px;text-align:center;">Не найдено</div>'; return; }
     cont.innerHTML = data.map(u => `<div class="user-item ${selected.has(u.id) ? 'selected' : ''}" data-id="${u.id}">
-      <div class="avatar small">${initials(u.username)}</div><div>${escapeHtml(u.username)}</div></div>`).join('');
+      ${renderAvatarHtml(u.avatar_url, u.full_name || u.username, 'small')}
+      <div>${escapeHtml(u.full_name || u.username)}</div></div>`).join('');
     cont.querySelectorAll('.user-item').forEach(el => el.onclick = () => {
       const id = el.dataset.id;
       if (selected.has(id)) selected.delete(id); else selected.add(id);
@@ -608,8 +753,7 @@ async function openNewChatModal(isAddingToGroup = false) {
       const members = [...selected].map(uid => ({ chat_id: currentChatId, user_id: uid }));
       const { error } = await db.from('chat_members').insert(members);
       if (error) return alert('Ошибка добавления: ' + error.message);
-      close(); 
-      await loadChats(); openChat(currentChatId);
+      close(); await loadChats(); openChat(currentChatId);
       return;
     }
 
@@ -618,25 +762,21 @@ async function openNewChatModal(isAddingToGroup = false) {
     
     if (isGroup) {
       if (!groupName) return alert('Введите название группы');
-      // 1. Создаем группу
-      const { data: chat, error } = await db.from('chats').insert({ name: groupName, is_group: true }).select().single();
-      if (error) return alert('Ошибка создания группы: ' + error.message);
+      const { data: chat, error } = await db.from('chats').insert({ name: groupName, is_group: true, avatar_url: groupAvatarUrl }).select().single();
+      if (error) return alert('Ошибка создания: ' + error.message);
       
-      // 2. Добавляем участников
       const members = [currentUser.id, ...selected].map(uid => ({ chat_id: chat.id, user_id: uid }));
       const { error: memError } = await db.from('chat_members').insert(members);
       if (memError) {
-        alert('Ошибка добавления участников: ' + memError.message);
-        await db.from('chats').delete().eq('id', chat.id); // откат
+        alert('Ошибка: ' + memError.message);
+        await db.from('chats').delete().eq('id', chat.id);
         return;
       }
-      
       close(); await loadChats(); openChat(chat.id);
     } else {
       if (selected.size !== 1) return alert('Для личного чата выберите одного');
       const otherId = [...selected][0];
       
-      // Проверка на существующий ЛС
       let existing = null;
       const { data: myMems } = await db.from('chat_members').select('chat_id').eq('user_id', currentUser.id);
       const myIds = (myMems || []).map(m => m.chat_id);
@@ -649,21 +789,18 @@ async function openNewChatModal(isAddingToGroup = false) {
       }
       if (existing) { close(); await loadChats(); openChat(existing); return; }
       
-      // 1. Создаем личный чат
       const { data: chat, error } = await db.from('chats').insert({ is_group: false }).select().single();
-      if (error) return alert('Ошибка создания чата: ' + error.message);
+      if (error) return alert('Ошибка: ' + error.message);
       
-      // 2. Добавляем двух участников
       const { error: memError } = await db.from('chat_members').insert([
         { chat_id: chat.id, user_id: currentUser.id }, 
         { chat_id: chat.id, user_id: otherId }
       ]);
       if (memError) {
-        alert('Ошибка добавления участников: ' + memError.message);
-        await db.from('chats').delete().eq('id', chat.id); // откат
+        alert('Ошибка: ' + memError.message);
+        await db.from('chats').delete().eq('id', chat.id);
         return;
       }
-      
       close(); await loadChats(); openChat(chat.id);
     }
   };
