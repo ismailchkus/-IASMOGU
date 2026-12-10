@@ -9,7 +9,6 @@
     html, body { height:100%; overflow:hidden; overscroll-behavior:none; }
     body { background:#0a0a0f; display:flex; justify-content:center; align-items:center; min-height:100dvh; padding:20px; }
 
-    /* ===== Экраны входа/регистрации ===== */
     .auth-screen { width:100%; max-width:420px; background:#111118; border-radius:20px; padding:36px 32px; border:1px solid #1e1e2a; box-shadow:0 20px 60px rgba(0,0,0,.6); max-height:100dvh; overflow-y:auto; }
     .auth-screen h1 { color:#fff; font-size:26px; font-weight:700; margin-bottom:6px; text-align:center; }
     .auth-screen .subtitle { color:#6b6b80; font-size:14px; text-align:center; margin-bottom:28px; }
@@ -29,10 +28,8 @@
     
     #debug-box { display:none; position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#ef4444; color:#fff; padding:15px 25px; border-radius:10px; font-weight:bold; z-index:9999; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.5); max-width:90%; }
 
-    /* ===== Основное приложение ===== */
     .app { width:100%; max-width:1100px; height:90dvh; max-height:820px; background:#111118; border-radius:20px; display:flex; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.6); border:1px solid #1e1e2a; }
     
-    /* ===== Боковая панель ===== */
     .sidebar { width:320px; flex-shrink:0; background:#14141d; border-right:1px solid #1e1e2a; display:flex; flex-direction:column; min-height:0; }
     .sidebar-header { padding:18px 20px 12px; padding-top:max(18px,env(safe-area-inset-top)); }
     .sidebar-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
@@ -60,7 +57,6 @@
     .dialog-preview { color:#6b6b80; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px; }
     .empty-list { color:#4a4a5e; font-size:13px; text-align:center; padding:20px; line-height:1.6; }
 
-    /* ===== Окно чата ===== */
     .chat-panel { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; background:#0f0f16; }
     .chat-header { background:#1a1a25; padding:14px 20px; padding-top:max(14px,env(safe-area-inset-top)); display:flex; align-items:center; gap:12px; border-bottom:1px solid #262635; flex-shrink:0; }
     .back-btn { display:none; background:transparent; border:none; color:#fff; cursor:pointer; padding:6px; border-radius:8px; align-items:center; justify-content:center; flex-shrink:0; }
@@ -90,7 +86,6 @@
     .send-btn { width:46px; height:46px; border-radius:50%; border:none; background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
     .send-btn svg { width:20px; height:20px; fill:#fff; }
 
-    /* ===== Модальное окно (Профиль) ===== */
     .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.8); display:flex; align-items:center; justify-content:center; z-index:100; padding: 20px;}
     .modal { width:100%; max-width:400px; background:#16161f; border-radius:18px; border:1px solid #262635; padding:24px; box-shadow:0 20px 60px rgba(0,0,0,.7); }
     .modal h3 { color:#fff; font-size:18px; margin-bottom:15px; text-align:center; }
@@ -102,7 +97,6 @@
     .btn-cancel { background:#262635; color:#c0c0d0; }
     .btn-primary { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:#fff; }
 
-    /* ===== АДАПТАЦИЯ ДЛЯ ТЕЛЕФОНОВ ===== */
     @media (max-width: 768px) {
         body { padding: 0; display: block; }
         .app { height: 100dvh; max-height: none; border-radius: 0; border: none; max-width: none; }
@@ -126,7 +120,6 @@
 <body>
 <div id="debug-box"></div>
 
-<!-- ЭКРАН ВХОДА -->
 <div class="auth-screen" id="loginScreen">
     <h1>Вход</h1>
     <p class="subtitle">Войдите в свой аккаунт</p>
@@ -143,7 +136,6 @@
     <div class="auth-switch">Нет аккаунта? <a id="gotoRegister">Зарегистрироваться</a></div>
 </div>
 
-<!-- ЭКРАН РЕГИСТРАЦИИ -->
 <div class="auth-screen hidden" id="registerScreen">
     <h1>Регистрация</h1>
     <p class="subtitle">Создайте новый аккаунт</p>
@@ -164,7 +156,6 @@
     <div class="auth-switch">Уже есть аккаунт? <a id="gotoLogin">Войти</a></div>
 </div>
 
-<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
 <div class="app hidden" id="app">
     <aside class="sidebar">
         <div class="sidebar-header">
@@ -211,9 +202,10 @@
 <input type="file" id="fileInput" accept="image/*,video/*,audio/*" style="display:none">
 <div id="modalRoot"></div>
 
+<!-- Подключаем библиотеку Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-    // ⚠️ ВСТАВЬ СВОЙ КЛЮЧ СЮДА (между кавычками) ⚠️
+    // ⚠️ ВСТАВЬ СВОЙ КЛЮЧ СЮДА ⚠️
     const SUPABASE_URL = 'https://fjpjdyrdnzypgqkcswbi.supabase.co';
     const SUPABASE_ANON_KEY = 'ВСТАВЬ_СВОЙ_КЛЮЧ_СЮДА';
 
@@ -221,6 +213,19 @@
     function showError(msg) {
         debugBox.style.display = 'block';
         debugBox.textContent = msg;
+    }
+
+    // Переменная называется supabaseClient, чтобы не было конфликтов
+    let supabaseClient = null;
+
+    try {
+        if (SUPABASE_ANON_KEY === 'ВСТАВЬ_СВОЙ_КЛЮЧ_СЮДА' || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.length < 10) {
+            showError("ОШИБКА: Вы не вставили ключ Supabase в код!");
+        } else {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        }
+    } catch(e) {
+        showError("ОШИБКА подключения к базе: " + e.message);
     }
 
     document.getElementById('gotoRegister').onclick = () => { 
@@ -232,17 +237,6 @@
         document.getElementById('loginScreen').classList.remove('hidden'); 
     };
 
-    let supabase;
-    try {
-        if (SUPABASE_ANON_KEY === 'ВСТАВЬ_СВОЙ_КЛЮЧ_СЮДА' || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.length < 10) {
-            showError("ОШИБКА: Вы не вставили ключ Supabase в код!");
-        } else {
-            supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        }
-    } catch(e) {
-        showError("ОШИБКА подключения к базе: " + e.message);
-    }
-
     let currentUser = null;
     let activeContact = null;
     let messagesSub = null;
@@ -250,7 +244,7 @@
 
     // --- ВХОД ---
     document.getElementById('loginBtn').onclick = async () => {
-        if(!supabase) return;
+        if(!supabaseClient) return;
         const email = document.getElementById('loginEmail').value.trim();
         const pass = document.getElementById('loginPassword').value;
         const err = document.getElementById('loginError');
@@ -258,10 +252,9 @@
         if(!email || !pass) { err.textContent = 'Заполните все поля!'; return; }
         
         err.textContent = 'Загрузка...';
-        const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
         
         if (error) { 
-            // Перевод ошибки на русский
             if(error.message === 'Invalid login credentials') {
                 err.textContent = 'Неверный email или пароль!'; 
             } else {
@@ -274,7 +267,7 @@
 
     // --- РЕГИСТРАЦИЯ ---
     document.getElementById('registerBtn').onclick = async () => {
-        if(!supabase) return;
+        if(!supabaseClient) return;
         const username = document.getElementById('regUsername').value.trim();
         const email = document.getElementById('regEmail').value.trim();
         const pass = document.getElementById('regPassword').value;
@@ -284,15 +277,15 @@
         if (pass.length < 6) { err.textContent = 'Пароль должен быть от 6 символов'; return; }
         
         err.textContent = 'Загрузка...';
-        const { data, error } = await supabase.auth.signUp({ 
+        const { data, error } = await supabaseClient.auth.signUp({ 
             email, password: pass, options: { data: { username: username } }
         });
         
         if (error) { err.textContent = error.message; return; }
-        await supabase.auth.signInWithPassword({ email, password: pass });
+        await supabaseClient.auth.signInWithPassword({ email, password: pass });
     };
 
-    document.getElementById('logoutBtn').onclick = async () => { if(supabase) await supabase.auth.signOut(); };
+    document.getElementById('logoutBtn').onclick = async () => { if(supabaseClient) await supabaseClient.auth.signOut(); };
 
     // --- ПРОФИЛЬ (СМЕНА ПАРОЛЯ) ---
     document.getElementById('profileBtn').onclick = () => {
@@ -326,7 +319,7 @@
             }
             
             err.textContent = 'Сохранение...';
-            const { error } = await supabase.auth.updateUser({ password: newPass });
+            const { error } = await supabaseClient.auth.updateUser({ password: newPass });
             
             if (error) {
                 err.textContent = error.message;
@@ -338,15 +331,15 @@
     };
 
     // --- ОСТАЛЬНАЯ ЛОГИКА ---
-    if (supabase) {
-        supabase.auth.onAuthStateChange(async (event, session) => {
+    if (supabaseClient) {
+        supabaseClient.auth.onAuthStateChange(async (event, session) => {
             if (session) {
                 currentUser = session.user;
                 document.getElementById('loginScreen').classList.add('hidden'); 
                 document.getElementById('registerScreen').classList.add('hidden'); 
                 document.getElementById('app').classList.remove('hidden');
                 
-                const { data, error } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+                const { data, error } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).single();
                 
                 if (error) {
                     showError("Профиль не найден в базе! Примените SQL-код.");
@@ -368,7 +361,7 @@
     }
 
     async function loadContacts() {
-        const { data } = await supabase.from('profiles').select('*').neq('id', currentUser.id);
+        const { data } = await supabaseClient.from('profiles').select('*').neq('id', currentUser.id);
         contactsList = data || [];
         renderContacts();
     }
@@ -409,7 +402,7 @@
         const chatEl = document.getElementById('chat');
         chatEl.innerHTML = 'Загрузка...';
 
-        const { data } = await supabase.from('messages').select('*')
+        const { data } = await supabaseClient.from('messages').select('*')
             .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeContact.id}),and(sender_id.eq.${activeContact.id},receiver_id.eq.${currentUser.id})`)
             .order('created_at', { ascending: true });
 
@@ -435,7 +428,7 @@
             chatEl.scrollTop = chatEl.scrollHeight;
         }
 
-        messagesSub = supabase.channel('messages')
+        messagesSub = supabaseClient.channel('messages')
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
                 if ((payload.new.sender_id === currentUser.id && payload.new.receiver_id === activeContact.id) || 
                     (payload.new.sender_id === activeContact.id && payload.new.receiver_id === currentUser.id)) {
@@ -446,7 +439,7 @@
 
     window.deleteMessage = async (id) => {
         if (!confirm('Удалить это сообщение?')) return;
-        await supabase.from('messages').delete().eq('id', id);
+        await supabaseClient.from('messages').delete().eq('id', id);
         loadMessages();
     };
 
@@ -456,7 +449,7 @@
             content = document.getElementById('input').value.trim();
             if (!content) return;
         }
-        await supabase.from('messages').insert([{ sender_id: currentUser.id, receiver_id: activeContact.id, content: content, type: type }]);
+        await supabaseClient.from('messages').insert([{ sender_id: currentUser.id, receiver_id: activeContact.id, content: content, type: type }]);
         if (type === 'text') { document.getElementById('input').value = ''; }
     }
 
@@ -480,7 +473,7 @@
     document.getElementById('clearBtn').onclick = async () => {
         if (!activeContact) return;
         if (!confirm('Очистить переписку?')) return;
-        await supabase.from('messages').delete().or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeContact.id}),and(sender_id.eq.${activeContact.id},receiver_id.eq.${currentUser.id})`);
+        await supabaseClient.from('messages').delete().or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeContact.id}),and(sender_id.eq.${activeContact.id},receiver_id.eq.${currentUser.id})`);
         loadMessages();
     };
 </script>
