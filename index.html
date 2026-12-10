@@ -42,10 +42,12 @@
     .user-badge span { color:#c0c0d0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .admin-badge { background:linear-gradient(135deg,#f59e0b 0%,#ef4444 100%); color:#fff; font-size:10px; font-weight:700; padding:2px 7px; border-radius:6px; margin-left:4px; flex-shrink:0; }
     
-    .search-row { display:flex; gap:6px; align-items:center; }
+    .search-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
     .btn-small { background:transparent; border:1px solid #2a2a3a; color:#6b6b80; cursor:pointer; font-size:11px; padding:5px 9px; border-radius:8px; transition:color .2s,border-color .2s; flex-shrink:0; }
     .btn-small:hover { color:#fff; border-color:#667eea; }
     .btn-logout:hover { color:#ef4444; border-color:#ef4444; }
+    .btn-admin { color:#f59e0b; border-color:#f59e0b; }
+    .btn-admin:hover { background:#f59e0b; color:#fff; }
 
     .dialogs { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:6px 10px 10px; padding-bottom:max(10px,env(safe-area-inset-bottom)); }
     .dialogs::-webkit-scrollbar { width:5px; }
@@ -93,7 +95,7 @@
     .send-btn svg { width:20px; height:20px; fill:#fff; }
 
     .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.8); display:flex; align-items:center; justify-content:center; z-index:100; padding: 20px;}
-    .modal { width:100%; max-width:400px; background:#16161f; border-radius:18px; border:1px solid #262635; padding:24px; box-shadow:0 20px 60px rgba(0,0,0,.7); }
+    .modal { width:100%; max-width:400px; background:#16161f; border-radius:18px; border:1px solid #262635; padding:24px; box-shadow:0 20px 60px rgba(0,0,0,.7); max-height: 90vh; overflow-y: auto;}
     .modal h3 { color:#fff; font-size:18px; margin-bottom:15px; text-align:center; }
     .modal-field { margin-bottom:12px; }
     .modal-field label { display:block; color:#9a9ab0; font-size:13px; margin-bottom:5px; }
@@ -109,6 +111,13 @@
     .modal-actions button { flex:1; padding:10px; border-radius:8px; border:none; font-weight:bold; cursor:pointer; font-size: 14px;}
     .btn-cancel { background:#262635; color:#c0c0d0; }
     .btn-primary { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:#fff; }
+    .btn-danger { background:#ef4444; color:#fff; }
+
+    /* Стили для Админки */
+    .admin-user-card { display:flex; align-items:center; justify-content:space-between; padding:10px; background:#0f0f16; border:1px solid #2a2a3a; border-radius:10px; margin-bottom:8px; }
+    .admin-user-info { display:flex; align-items:center; gap:10px; }
+    .admin-user-info .name { color:#fff; font-weight:600; font-size:14px; }
+    .admin-user-info .date { color:#6b6b80; font-size:11px; }
 
     @media (max-width: 768px) {
         body { padding: 0; display: block; }
@@ -154,7 +163,7 @@
     <p class="subtitle">Создайте новый аккаунт</p>
     <div class="auth-field">
         <label>Ваш Никнейм</label>
-        <input type="text" id="regUsername" placeholder="Например, Ismailechka">
+        <input type="text" id="regUsername" placeholder="Например, ismailka">
     </div>
     <div class="auth-field">
         <label>Email (почта)</label>
@@ -182,6 +191,7 @@
             </div>
             <div class="search-row">
                 <button class="btn-small" id="profileBtn">⚙️ Профиль</button>
+                <button class="btn-small btn-admin hidden" id="adminBtn">👑 Админка</button>
                 <button class="btn-small btn-logout" id="logoutBtn">Выйти</button>
             </div>
         </div>
@@ -217,7 +227,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-    'sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz'
+    (sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz) 
     const SUPABASE_URL = 'https://fjpjdyrdnzypgqkcswbi.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz';
 
@@ -229,7 +239,7 @@
 
     let supabaseClient = null;
     try {
-        if (SUPABASE_ANON_KEY === 'ВСТАВЬ_СВОЙ_КЛЮЧ_СЮДА' || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.length < 10) {
+        if (SUPABASE_ANON_KEY === 'sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz' || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.length < 10) {
             showError("ОШИБКА: Вы не вставили ключ Supabase в код!");
         } else {
             supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -253,7 +263,6 @@
     let contactsList = [];
     let myProfile = {};
 
-    // Функция для красивой отрисовки аватарки (фото или буква)
     function setAvatarUI(element, username, avatarUrl) {
         if (avatarUrl) {
             element.innerHTML = `<img src="${avatarUrl}" alt="ava">`;
@@ -339,7 +348,6 @@
             </div>
         `;
 
-        // Инициализация превью
         const preview = document.getElementById('avatarPreview');
         setAvatarUI(preview, currentUsername, myProfile.avatar_url);
         
@@ -371,23 +379,18 @@
             let updated = false;
 
             try {
-                // 1. Загрузка фото (если выбрано)
                 let newAvatarUrl = myProfile.avatar_url;
                 if (selectedFile) {
-                    // Делаем уникальное имя файла
                     const fileExt = selectedFile.name.split('.').pop();
                     const fileName = `${currentUser.id}-${Date.now()}.${fileExt}`;
                     
-                    // Загружаем в Storage (папка avatars)
                     const { error: uploadError } = await supabaseClient.storage.from('avatars').upload(fileName, selectedFile);
                     if (uploadError) throw new Error('Ошибка фото: ' + uploadError.message);
                     
-                    // Получаем публичную ссылку
                     const { data } = supabaseClient.storage.from('avatars').getPublicUrl(fileName);
                     newAvatarUrl = data.publicUrl;
                 }
 
-                // 2. Обновляем базу (Имя и Фото)
                 if (newUsername !== myProfile.username || newAvatarUrl !== myProfile.avatar_url) {
                     const { error: dbError } = await supabaseClient.from('profiles').update({ 
                         username: newUsername,
@@ -404,7 +407,6 @@
                     updated = true;
                 }
 
-                // 3. Обновляем пароль (если введен)
                 if (newPass) {
                     const { error: passError } = await supabaseClient.auth.updateUser({ password: newPass });
                     if (passError) throw new Error('Ошибка пароля: ' + passError.message);
@@ -413,12 +415,73 @@
 
                 if (updated) alert('Профиль успешно обновлен!');
                 modalRoot.innerHTML = '';
-                loadContacts(); // Обновляем список контактов, чтобы там сменилось имя/фото
+                loadContacts();
 
             } catch (error) {
                 err.textContent = error.message;
             }
         };
+    };
+
+    // --- ПАНЕЛЬ АДМИНИСТРАТОРА ---
+    document.getElementById('adminBtn').onclick = async () => {
+        const modalRoot = document.getElementById('modalRoot');
+        modalRoot.innerHTML = `<div class="modal-overlay"><div class="modal"><h3>Загрузка...</h3></div></div>`;
+        
+        // Получаем всех пользователей
+        const { data: users, error } = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: false });
+        
+        if (error) {
+            alert('Ошибка загрузки: ' + error.message);
+            modalRoot.innerHTML = '';
+            return;
+        }
+
+        let usersHtml = '';
+        users.forEach(u => {
+            const isMe = u.id === currentUser.id;
+            const date = new Date(u.created_at).toLocaleDateString();
+            usersHtml += `
+                <div class="admin-user-card">
+                    <div class="admin-user-info">
+                        <div class="name">${u.username} ${isMe ? '(Вы)' : ''}</div>
+                        <div class="date">Регистрация: ${date}</div>
+                    </div>
+                    ${!isMe ? `<button class="btn-small btn-danger" onclick="deleteUser('${u.id}', '${u.username}')">Удалить</button>` : ''}
+                </div>
+            `;
+        });
+
+        modalRoot.innerHTML = `
+            <div class="modal-overlay">
+                <div class="modal">
+                    <h3>👑 Панель администратора</h3>
+                    <p style="color:#9a9ab0;font-size:13px;margin-bottom:15px;">Всего пользователей: <b>${users.length}</b></p>
+                    <div style="max-height: 50vh; overflow-y: auto;">
+                        ${usersHtml}
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-cancel" onclick="document.getElementById('modalRoot').innerHTML = ''">Закрыть</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    };
+
+    // Функция удаления пользователя
+    window.deleteUser = async (userId, username) => {
+        if (!confirm(`Вы уверены, что хотите УДАЛИТЬ пользователя "${username}" и все его сообщения?`)) return;
+        
+        // Вызываем нашу SQL-функцию для удаления из Auth
+        const { error } = await supabaseClient.rpc('delete_user_by_id', { target_id: userId });
+        
+        if (error) {
+            alert('Ошибка при удалении: ' + error.message);
+        } else {
+            alert('Пользователь успешно удален!');
+            document.getElementById('modalRoot').innerHTML = '';
+            loadContacts(); // Обновляем список чатов
+        }
     };
 
     // --- ОСТАЛЬНАЯ ЛОГИКА ---
@@ -439,8 +502,13 @@
                     document.getElementById('userName').textContent = myProfile.username;
                     setAvatarUI(document.getElementById('userAvatar'), myProfile.username, myProfile.avatar_url);
                     
-                    if (myProfile.username.toLowerCase() === 'ismailechka') {
+                    // ПРОВЕРКА НА АДМИНА
+                    if (myProfile.username.toLowerCase() === 'ismailka') {
                         document.getElementById('adminBadge').classList.remove('hidden');
+                        document.getElementById('adminBtn').classList.remove('hidden');
+                    } else {
+                        document.getElementById('adminBadge').classList.add('hidden');
+                        document.getElementById('adminBtn').classList.add('hidden');
                     }
                 }
                 loadContacts();
@@ -471,7 +539,6 @@
             const div = document.createElement('div');
             div.className = 'dialog' + (activeContact?.id === user.id ? ' active' : '');
             
-            // Отрисовка аватарки в списке
             const avaHtml = user.avatar_url 
                 ? `<img src="${user.avatar_url}">` 
                 : user.username[0].toUpperCase();
