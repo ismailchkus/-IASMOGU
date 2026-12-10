@@ -34,8 +34,11 @@
     .sidebar-header { padding:18px 20px 12px; padding-top:max(18px,env(safe-area-inset-top)); }
     .sidebar-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
     .sidebar-top h1 { color:#fff; font-size:20px; font-weight:700; }
+    
     .user-badge { display:flex; align-items:center; gap:6px; background:#1a1a25; border:1px solid #262635; border-radius:20px; padding:4px 10px 4px 4px; max-width:170px; min-width:0; }
-    .user-badge .mini-avatar { width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; color:#fff; flex-shrink:0; }
+    .mini-avatar { width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; color:#fff; flex-shrink:0; overflow:hidden; }
+    .mini-avatar img { width:100%; height:100%; object-fit:cover; }
+    
     .user-badge span { color:#c0c0d0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .admin-badge { background:linear-gradient(135deg,#f59e0b 0%,#ef4444 100%); color:#fff; font-size:10px; font-weight:700; padding:2px 7px; border-radius:6px; margin-left:4px; flex-shrink:0; }
     
@@ -50,7 +53,10 @@
     .dialog { display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; cursor:pointer; transition:background .15s; position:relative; }
     .dialog:hover { background:#1a1a25; }
     .dialog.active { background:#1e1e2e; }
+    
     .dialog-avatar { width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:18px; color:#fff; flex-shrink:0; overflow:hidden; }
+    .dialog-avatar img { width:100%; height:100%; object-fit:cover; }
+    
     .dialog-body { flex:1; min-width:0; }
     .dialog-top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
     .dialog-name { color:#fff; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -91,7 +97,14 @@
     .modal h3 { color:#fff; font-size:18px; margin-bottom:15px; text-align:center; }
     .modal-field { margin-bottom:12px; }
     .modal-field label { display:block; color:#9a9ab0; font-size:13px; margin-bottom:5px; }
-    .modal-field input { width:100%; padding:10px; border-radius:8px; background:#0f0f16; border:1px solid #2a2a3a; color:#fff; outline:none; font-size:16px;}
+    .modal-field input[type="text"], .modal-field input[type="password"] { width:100%; padding:10px; border-radius:8px; background:#0f0f16; border:1px solid #2a2a3a; color:#fff; outline:none; font-size:16px;}
+    
+    .avatar-edit-row { display:flex; align-items:center; gap:15px; margin-bottom:15px; }
+    .avatar-preview { width:60px; height:60px; border-radius:50%; background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:bold; overflow:hidden; }
+    .avatar-preview img { width:100%; height:100%; object-fit:cover; }
+    .avatar-edit-btn { background:#262635; color:#fff; padding:8px 12px; border-radius:8px; cursor:pointer; font-size:13px; display:inline-block; }
+    #avatarFile { display:none; }
+
     .modal-actions { display:flex; gap:10px; margin-top:15px; }
     .modal-actions button { flex:1; padding:10px; border-radius:8px; border:none; font-weight:bold; cursor:pointer; font-size: 14px;}
     .btn-cancel { background:#262635; color:#c0c0d0; }
@@ -162,7 +175,7 @@
             <div class="sidebar-top">
                 <h1>Сообщения</h1>
                 <div class="user-badge">
-                    <div class="mini-avatar" id="userAvatar">?</div>
+                    <div class="mini-avatar" id="userAvatar"></div>
                     <span id="userName">—</span>
                     <span class="admin-badge hidden" id="adminBadge">ADMIN</span>
                 </div>
@@ -202,12 +215,11 @@
 <input type="file" id="fileInput" accept="image/*,video/*,audio/*" style="display:none">
 <div id="modalRoot"></div>
 
-<!-- Подключаем библиотеку Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-    
+    sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz
     const SUPABASE_URL = 'https://fjpjdyrdnzypgqkcswbi.supabase.co';
-    const SUPABASE_ANON_KEY = sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz;
+    const SUPABASE_ANON_KEY = 'sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz';
 
     const debugBox = document.getElementById('debug-box');
     function showError(msg) {
@@ -215,9 +227,7 @@
         debugBox.textContent = msg;
     }
 
-    // Переменная называется supabaseClient, чтобы не было конфликтов
     let supabaseClient = null;
-
     try {
         if (SUPABASE_ANON_KEY === 'ВСТАВЬ_СВОЙ_КЛЮЧ_СЮДА' || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.length < 10) {
             showError("ОШИБКА: Вы не вставили ключ Supabase в код!");
@@ -241,6 +251,16 @@
     let activeContact = null;
     let messagesSub = null;
     let contactsList = [];
+    let myProfile = {};
+
+    // Функция для красивой отрисовки аватарки (фото или буква)
+    function setAvatarUI(element, username, avatarUrl) {
+        if (avatarUrl) {
+            element.innerHTML = `<img src="${avatarUrl}" alt="ava">`;
+        } else {
+            element.textContent = username ? username[0].toUpperCase() : '?';
+        }
+    }
 
     // --- ВХОД ---
     document.getElementById('loginBtn').onclick = async () => {
@@ -255,11 +275,8 @@
         const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
         
         if (error) { 
-            if(error.message === 'Invalid login credentials') {
-                err.textContent = 'Неверный email или пароль!'; 
-            } else {
-                err.textContent = error.message; 
-            }
+            if(error.message === 'Invalid login credentials') err.textContent = 'Неверный email или пароль!'; 
+            else err.textContent = error.message; 
         } else { 
             err.textContent = ''; 
         }
@@ -287,16 +304,31 @@
 
     document.getElementById('logoutBtn').onclick = async () => { if(supabaseClient) await supabaseClient.auth.signOut(); };
 
-    // --- ПРОФИЛЬ (СМЕНА ПАРОЛЯ) ---
+    // --- ПРОФИЛЬ (НИК, ПАРОЛЬ И ФОТО) ---
     document.getElementById('profileBtn').onclick = () => {
         const modalRoot = document.getElementById('modalRoot');
+        const currentUsername = myProfile.username || '';
+
         modalRoot.innerHTML = `
             <div class="modal-overlay">
                 <div class="modal">
-                    <h3>Смена пароля</h3>
+                    <h3>Настройки профиля</h3>
+                    
+                    <div class="avatar-edit-row">
+                        <div class="avatar-preview" id="avatarPreview"></div>
+                        <label class="avatar-edit-btn">
+                            Сменить фото
+                            <input type="file" id="avatarFile" accept="image/*">
+                        </label>
+                    </div>
+
                     <div class="modal-field">
-                        <label>Новый пароль (мин. 6 символов)</label>
-                        <input type="password" id="newPassword" placeholder="Введите новый пароль">
+                        <label>Ваш Никнейм</label>
+                        <input type="text" id="newUsername" value="${currentUsername}">
+                    </div>
+                    <div class="modal-field">
+                        <label>Новый пароль (если не меняете, оставьте пустым)</label>
+                        <input type="password" id="newPassword" placeholder="Минимум 6 символов">
                     </div>
                     <div class="auth-error" id="profileError" style="min-height:16px;"></div>
                     <div class="modal-actions">
@@ -306,26 +338,85 @@
                 </div>
             </div>
         `;
+
+        // Инициализация превью
+        const preview = document.getElementById('avatarPreview');
+        setAvatarUI(preview, currentUsername, myProfile.avatar_url);
+        
+        let selectedFile = null;
+
+        document.getElementById('avatarFile').onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                selectedFile = file;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    preview.innerHTML = `<img src="${ev.target.result}">`;
+                };
+                reader.readAsDataURL(file);
+            }
+        };
         
         document.getElementById('cancelProfile').onclick = () => modalRoot.innerHTML = '';
         
         document.getElementById('saveProfile').onclick = async () => {
+            const newUsername = document.getElementById('newUsername').value.trim();
             const newPass = document.getElementById('newPassword').value;
             const err = document.getElementById('profileError');
-            
-            if (newPass.length < 6) {
-                err.textContent = 'Пароль слишком короткий!';
-                return;
-            }
-            
+
+            if (newUsername.length < 3) { err.textContent = 'Никнейм слишком короткий!'; return; }
+            if (newPass && newPass.length < 6) { err.textContent = 'Пароль должен быть от 6 символов!'; return; }
+
             err.textContent = 'Сохранение...';
-            const { error } = await supabaseClient.auth.updateUser({ password: newPass });
-            
-            if (error) {
-                err.textContent = error.message;
-            } else {
-                alert('Пароль успешно изменен!');
+            let updated = false;
+
+            try {
+                // 1. Загрузка фото (если выбрано)
+                let newAvatarUrl = myProfile.avatar_url;
+                if (selectedFile) {
+                    // Делаем уникальное имя файла
+                    const fileExt = selectedFile.name.split('.').pop();
+                    const fileName = `${currentUser.id}-${Date.now()}.${fileExt}`;
+                    
+                    // Загружаем в Storage (папка avatars)
+                    const { error: uploadError } = await supabaseClient.storage.from('avatars').upload(fileName, selectedFile);
+                    if (uploadError) throw new Error('Ошибка фото: ' + uploadError.message);
+                    
+                    // Получаем публичную ссылку
+                    const { data } = supabaseClient.storage.from('avatars').getPublicUrl(fileName);
+                    newAvatarUrl = data.publicUrl;
+                }
+
+                // 2. Обновляем базу (Имя и Фото)
+                if (newUsername !== myProfile.username || newAvatarUrl !== myProfile.avatar_url) {
+                    const { error: dbError } = await supabaseClient.from('profiles').update({ 
+                        username: newUsername,
+                        avatar_url: newAvatarUrl
+                    }).eq('id', currentUser.id);
+                    
+                    if (dbError) throw new Error('Ошибка базы: ' + dbError.message);
+                    
+                    myProfile.username = newUsername;
+                    myProfile.avatar_url = newAvatarUrl;
+                    
+                    document.getElementById('userName').textContent = newUsername;
+                    setAvatarUI(document.getElementById('userAvatar'), newUsername, newAvatarUrl);
+                    updated = true;
+                }
+
+                // 3. Обновляем пароль (если введен)
+                if (newPass) {
+                    const { error: passError } = await supabaseClient.auth.updateUser({ password: newPass });
+                    if (passError) throw new Error('Ошибка пароля: ' + passError.message);
+                    updated = true;
+                }
+
+                if (updated) alert('Профиль успешно обновлен!');
                 modalRoot.innerHTML = '';
+                loadContacts(); // Обновляем список контактов, чтобы там сменилось имя/фото
+
+            } catch (error) {
+                err.textContent = error.message;
             }
         };
     };
@@ -344,15 +435,18 @@
                 if (error) {
                     showError("Профиль не найден в базе! Примените SQL-код.");
                 } else if (data) {
-                    document.getElementById('userName').textContent = data.username;
-                    document.getElementById('userAvatar').textContent = data.username[0].toUpperCase();
-                    if (data.username.toLowerCase() === 'ismailechka') {
+                    myProfile = data;
+                    document.getElementById('userName').textContent = myProfile.username;
+                    setAvatarUI(document.getElementById('userAvatar'), myProfile.username, myProfile.avatar_url);
+                    
+                    if (myProfile.username.toLowerCase() === 'ismailechka') {
                         document.getElementById('adminBadge').classList.remove('hidden');
                     }
                 }
                 loadContacts();
             } else {
                 currentUser = null; 
+                myProfile = {};
                 document.getElementById('app').classList.add('hidden'); 
                 document.getElementById('loginScreen').classList.remove('hidden');
                 if (messagesSub) messagesSub.unsubscribe();
@@ -376,8 +470,14 @@
         contactsList.forEach(user => {
             const div = document.createElement('div');
             div.className = 'dialog' + (activeContact?.id === user.id ? ' active' : '');
+            
+            // Отрисовка аватарки в списке
+            const avaHtml = user.avatar_url 
+                ? `<img src="${user.avatar_url}">` 
+                : user.username[0].toUpperCase();
+
             div.innerHTML = `
-                <div class="dialog-avatar" style="background:linear-gradient(135deg,#667eea,#764ba2)">${user.username[0].toUpperCase()}</div>
+                <div class="dialog-avatar" style="background:linear-gradient(135deg,#667eea,#764ba2)">${avaHtml}</div>
                 <div class="dialog-body">
                     <div class="dialog-top"><span class="dialog-name">${user.username}</span></div>
                     <div class="dialog-preview">Нажмите, чтобы открыть чат</div>
@@ -392,8 +492,11 @@
         activeContact = user;
         document.getElementById('app').classList.add('chat-open');
         document.getElementById('chatName').textContent = user.username;
-        document.getElementById('chatAvatar').textContent = user.username[0].toUpperCase();
-        document.getElementById('chatAvatar').style.background = 'linear-gradient(135deg,#667eea,#764ba2)';
+        
+        const chatAva = document.getElementById('chatAvatar');
+        chatAva.style.background = 'linear-gradient(135deg,#667eea,#764ba2)';
+        setAvatarUI(chatAva, user.username, user.avatar_url);
+
         loadMessages();
     }
 
