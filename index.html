@@ -226,7 +226,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-    // ⚠️ ВНИМАНИЕ: Ключ в кавычках, как и положено!
+    // Ключ в кавычках
     const SUPABASE_URL = 'https://fjpjdyrdnzypgqkcswbi.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_4WZm6Me5L6WP1IgVz1hRWw_YO-lxFqz';
 
@@ -312,7 +312,7 @@
 
     document.getElementById('logoutBtn').onclick = async () => { if(supabaseClient) await supabaseClient.auth.signOut(); };
 
-    // --- ПРОФИЛЬ (НИК, ПАРОЛЬ И ФОТО) ---
+    // --- ПРОФИЛЬ ---
     document.getElementById('profileBtn').onclick = () => {
         const modalRoot = document.getElementById('modalRoot');
         const currentUsername = myProfile.username || '';
