@@ -230,21 +230,15 @@
     const SUPABASE_URL = 'https://fjpjdyrdnzypgqkcswbi.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_4WZm6Me5L6WP1IgVz1hRWw_YO-lxFqz';
 
-    const debugBox = document.getElementById('debug-box');
-    function showError(msg) {
-        debugBox.style.display = 'block';
-        debugBox.textContent = msg;
-    }
-
     let supabaseClient = null;
     try {
         if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.length < 10) {
-            showError("ОШИБКА: Вы не вставили ключ Supabase в код!");
+            alert("ОШИБКА: Вы не вставили ключ Supabase в код!");
         } else {
             supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         }
     } catch(e) {
-        showError("ОШИБКА подключения к базе: " + e.message);
+        alert("ОШИБКА подключения к базе: " + e.message);
     }
 
     document.getElementById('gotoRegister').onclick = () => { 
@@ -492,7 +486,7 @@
                 const { data, error } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).single();
                 
                 if (error) {
-                    showError("Профиль не найден в базе! Примените SQL-код.");
+                    alert("Профиль не найден в базе! Примените SQL-код.");
                 } else if (data) {
                     myProfile = data;
                     document.getElementById('userName').textContent = myProfile.username;
