@@ -39,6 +39,12 @@
     .mini-avatar img { width:100%; height:100%; object-fit:cover; }
     
     .user-badge span { color:#c0c0d0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .user-menu-wrap { position:relative; }
+    .user-menu-btn { cursor:pointer; }
+    .user-menu-btn:focus-visible, .profile-menu button:focus-visible, .emoji-btn:focus-visible, .emoji-option:focus-visible { outline:2px solid #8b9cf7; outline-offset:2px; }
+    .profile-menu { position:absolute; z-index:20; top:calc(100% + 8px); right:0; width:190px; padding:6px; background:#1a1a25; border:1px solid #2a2a3a; border-radius:12px; box-shadow:0 12px 30px rgba(0,0,0,.4); }
+    .profile-menu button { display:block; width:100%; border:0; border-radius:8px; padding:10px 12px; text-align:left; background:transparent; color:#e2e2ea; font-size:13px; cursor:pointer; }
+    .profile-menu button:hover { background:#262635; }
     .admin-badge { background:linear-gradient(135deg,#f59e0b 0%,#ef4444 100%); color:#fff; font-size:10px; font-weight:700; padding:2px 7px; border-radius:6px; margin-left:4px; flex-shrink:0; }
     
     .search-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
@@ -66,6 +72,7 @@
     .dialog-name { color:#fff; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .dialog-preview { color:#6b6b80; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px; }
     .empty-list { color:#4a4a5e; font-size:13px; text-align:center; padding:20px; line-height:1.6; }
+    .list-section-label { color:#6b6b80; font-size:10px; font-weight:700; letter-spacing:.12em; padding:14px 12px 6px; text-transform:uppercase; }
 
     .chat-panel { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; background:#0f0f16; }
     .chat-panel.no-chat .chat-header,
@@ -94,6 +101,14 @@
     .empty-state p { font-size:14px; line-height:1.6; }
 
     .input-area { padding:16px 20px; padding-bottom:max(16px,env(safe-area-inset-bottom)); background:#1a1a25; border-top:1px solid #262635; display:flex; gap:10px; align-items:flex-end; flex-shrink:0; }
+    .emoji-wrap { position:relative; flex-shrink:0; }
+    .emoji-btn { width:42px; height:46px; border-radius:12px; border:1px solid #2a2a3a; background:#12121a; color:#c0c0d0; font-size:21px; cursor:pointer; }
+    .emoji-picker { position:absolute; z-index:15; bottom:54px; left:0; width:260px; padding:8px; display:grid; grid-template-columns:repeat(8,1fr); gap:3px; background:#1a1a25; border:1px solid #2a2a3a; border-radius:12px; box-shadow:0 12px 30px rgba(0,0,0,.4); }
+    .emoji-option { border:0; border-radius:7px; background:transparent; font-size:21px; padding:5px 2px; cursor:pointer; }
+    .emoji-option:hover { background:#2a2a3a; }
+    .group-member-list { max-height:34vh; overflow:auto; display:grid; gap:6px; }
+    .group-member-option { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; color:#e2e2ea; background:#0f0f16; border:1px solid #2a2a3a; cursor:pointer; }
+    .group-member-option input { accent-color:#667eea; }
     .attach-btn { width:46px; height:46px; border-radius:50%; border:1px solid #2a2a3a; background:#12121a; color:#9a9ab0; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
     .attach-btn svg { width:20px; height:20px; stroke:currentColor; }
     .input-area textarea { flex:1; min-width:0; background:#12121a; border:1px solid #2a2a3a; border-radius:14px; padding:12px 16px; color:#fff; font-size:16px; resize:none; outline:none; max-height:120px; min-height:46px; line-height:1.4; font-family:inherit; }
@@ -191,16 +206,21 @@
         <div class="sidebar-header">
             <div class="sidebar-top">
                 <h1>Сообщения</h1>
-                <div class="user-badge">
+                <div class="user-menu-wrap">
+                <button class="user-badge user-menu-btn" id="userMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Меню профиля">
                     <div class="mini-avatar" id="userAvatar"></div>
                     <span id="userName">—</span>
                     <span class="admin-badge hidden" id="adminBadge">ADMIN</span>
+                </button>
+                <div class="profile-menu hidden" id="userMenu" role="menu">
+                    <button id="profileBtn" type="button" role="menuitem">👤 Настройки профиля</button>
+                    <button id="logoutBtn" type="button" role="menuitem">↪ Выйти из аккаунта</button>
+                </div>
                 </div>
             </div>
             <div class="search-row">
-                <button class="btn-small" id="profileBtn">⚙️ Профиль</button>
+                <button class="btn-small" id="createGroupBtn" type="button">＋ Новая группа</button>
                 <button class="btn-small btn-admin hidden" id="adminBtn">👑 Админка</button>
-                <button class="btn-small btn-logout" id="logoutBtn">Выйти</button>
             </div>
             <input class="search-input" id="contactSearch" type="search" placeholder="Поиск контактов..." aria-label="Поиск контактов">
         </div>
@@ -216,7 +236,7 @@
             <div class="chat-info">
                 <h2 id="chatName"></h2>
             </div>
-            <button class="clear-btn" id="clearBtn">Очистить</button>
+            <button class="clear-btn" id="clearBtn">Удалить мои</button>
         </div>
         <div class="chat-search">
             <input class="search-input" id="messageSearch" type="search" placeholder="Поиск в переписке..." aria-label="Поиск в переписке" disabled>
@@ -228,6 +248,10 @@
             <button class="attach-btn" id="attachBtn" title="Прикрепить">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
             </button>
+            <div class="emoji-wrap">
+                <button class="emoji-btn" id="emojiBtn" type="button" aria-label="Выбрать смайлик" aria-expanded="false">☺</button>
+                <div class="emoji-picker hidden" id="emojiPicker" aria-label="Смайлики"></div>
+            </div>
             <textarea id="input" placeholder="Сообщение..."></textarea>
             <button class="send-btn" id="sendBtn">
                 <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
@@ -268,7 +292,9 @@
     let activeContact = null;
     let messagesSub = null;
     let contactsList = [];
+    let groupsList = [];
     let messagesList = [];
+    let activeGroup = null;
     let myProfile = {};
 
     function escapeHTML(value = '') {
@@ -337,10 +363,31 @@
         await supabaseClient.auth.signInWithPassword({ email, password: pass });
     };
 
-    document.getElementById('logoutBtn').onclick = async () => { if(supabaseClient) await supabaseClient.auth.signOut(); };
+    const userMenu = document.getElementById('userMenu');
+    const userMenuBtn = document.getElementById('userMenuBtn');
+    function setUserMenu(open) {
+        userMenu.classList.toggle('hidden', !open);
+        userMenuBtn.setAttribute('aria-expanded', String(open));
+    }
+    userMenuBtn.onclick = () => setUserMenu(userMenu.classList.contains('hidden'));
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.user-menu-wrap')) setUserMenu(false);
+        if (!event.target.closest('.emoji-wrap')) setEmojiPicker(false);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            setUserMenu(false);
+            setEmojiPicker(false);
+        }
+    });
+    document.getElementById('logoutBtn').onclick = async () => {
+        setUserMenu(false);
+        if (supabaseClient) await supabaseClient.auth.signOut();
+    };
 
     // --- ПРОФИЛЬ ---
     document.getElementById('profileBtn').onclick = () => {
+        setUserMenu(false);
         const modalRoot = document.getElementById('modalRoot');
         const currentUsername = myProfile.username || '';
 
@@ -553,7 +600,9 @@
                 currentUser = null; 
                 myProfile = {};
                 activeContact = null;
+                activeGroup = null;
                 messagesList = [];
+                groupsList = [];
                 document.getElementById('chatPanel').classList.add('no-chat');
                 document.getElementById('chat').innerHTML = '<div class="empty-state"><p>Выберите контакт, чтобы начать переписку</p></div>';
                 document.getElementById('messageSearch').value = '';
@@ -572,21 +621,61 @@
     async function loadContacts() {
         const { data } = await supabaseClient.from('profiles').select('*').neq('id', currentUser.id);
         contactsList = data || [];
+        await loadGroups();
+    }
+
+    async function loadGroups() {
+        if (!currentUser) return;
+        const { data: memberships, error: membershipError } = await supabaseClient
+            .from('chat_members').select('chat_id').eq('user_id', currentUser.id);
+        if (membershipError) {
+            console.error('Не удалось загрузить список групп:', membershipError.message);
+            groupsList = [];
+            renderContacts();
+            return;
+        }
+        const chatIds = [...new Set((memberships || []).map(row => row.chat_id))];
+        if (!chatIds.length) {
+            groupsList = [];
+            renderContacts();
+            return;
+        }
+        const { data: groups, error } = await supabaseClient.from('chats').select('*')
+            .in('id', chatIds).eq('is_group', true).order('created_at', { ascending: false });
+        if (error) console.error('Не удалось загрузить группы:', error.message);
+        groupsList = groups || [];
         renderContacts();
     }
 
     function renderContacts() {
         const dialogsEl = document.getElementById('dialogs');
-        dialogsEl.innerHTML = '';
-        if (!contactsList || contactsList.length === 0) {
-            dialogsEl.innerHTML = '<div class="empty-list">Пока нет других пользователей.<br>Попроси друга зарегистрироваться!</div>';
-            return;
-        }
+        dialogsEl.replaceChildren();
         const query = document.getElementById('contactSearch').value.trim().toLocaleLowerCase();
         const filteredContacts = contactsList.filter(user => String(user.username || '').toLocaleLowerCase().includes(query));
-        if (filteredContacts.length === 0) {
-            dialogsEl.innerHTML = '<div class="empty-list">Контакты не найдены.</div>';
-            return;
+        const filteredGroups = groupsList.filter(group => String(group.name || '').toLocaleLowerCase().includes(query));
+        let visibleCount = 0;
+        if (filteredGroups.length || !query) {
+            const groupLabel = document.createElement('div');
+            groupLabel.className = 'list-section-label';
+            groupLabel.textContent = 'Группы';
+            dialogsEl.appendChild(groupLabel);
+        }
+        filteredGroups.forEach(group => {
+            const div = document.createElement('div');
+            div.className = 'dialog' + (activeGroup?.id === group.id ? ' active' : '');
+            div.innerHTML = `<div class="dialog-avatar" style="background:linear-gradient(135deg,#22c55e,#0ea5e9)">#</div>
+                <div class="dialog-body"><div class="dialog-top"><span class="dialog-name"></span></div>
+                <div class="dialog-preview">Групповой чат</div></div>`;
+            div.querySelector('.dialog-name').textContent = group.name || 'Группа';
+            div.onclick = () => openGroup(group);
+            dialogsEl.appendChild(div);
+            visibleCount++;
+        });
+        if (filteredContacts.length || !query) {
+            const contactLabel = document.createElement('div');
+            contactLabel.className = 'list-section-label';
+            contactLabel.textContent = 'Контакты';
+            dialogsEl.appendChild(contactLabel);
         }
         filteredContacts.forEach(user => {
             const div = document.createElement('div');
@@ -601,10 +690,18 @@
             setAvatarUI(div.querySelector('.dialog-avatar'), user.username, user.avatar_url);
             div.onclick = () => openChat(user);
             dialogsEl.appendChild(div);
+            visibleCount++;
         });
+        if (!visibleCount) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-list';
+            empty.textContent = query ? 'Совпадений не найдено.' : 'Пока нет контактов и групп. Создайте группу или пригласите друга.';
+            dialogsEl.appendChild(empty);
+        }
     }
 
     function openChat(user) {
+        activeGroup = null;
         activeContact = user;
         document.getElementById('chatPanel').classList.remove('no-chat');
         document.getElementById('app').classList.add('chat-open');
@@ -616,8 +713,85 @@
         chatAva.style.background = 'linear-gradient(135deg,#667eea,#764ba2)';
         setAvatarUI(chatAva, user.username, user.avatar_url);
         document.getElementById('messageSearch').disabled = false;
+        document.getElementById('clearBtn').classList.remove('hidden');
+        renderContacts();
 
         loadMessages();
+    }
+
+    function openGroup(group) {
+        activeContact = null;
+        activeGroup = group;
+        document.getElementById('chatPanel').classList.remove('no-chat');
+        document.getElementById('app').classList.add('chat-open');
+        document.getElementById('chatName').textContent = group.name || 'Группа';
+        document.getElementById('messageSearch').value = '';
+        document.getElementById('messageSearch').disabled = false;
+        document.getElementById('clearBtn').classList.add('hidden');
+        const avatar = document.getElementById('chatAvatar');
+        avatar.replaceChildren();
+        avatar.textContent = '#';
+        avatar.style.background = 'linear-gradient(135deg,#22c55e,#0ea5e9)';
+        messagesList = [];
+        renderContacts();
+        loadMessages();
+    }
+
+    function createGroup() {
+        const modalRoot = document.getElementById('modalRoot');
+        const memberOptions = contactsList.map(user => `
+            <label class="group-member-option">
+                <input type="checkbox" value="${escapeHTML(user.id)}">
+                <span>${escapeHTML(user.username || 'Без имени')}</span>
+            </label>`).join('');
+        modalRoot.innerHTML = `
+            <div class="modal-overlay" id="groupModalOverlay">
+                <div class="modal" role="dialog" aria-modal="true" aria-labelledby="groupModalTitle">
+                    <h3 id="groupModalTitle">Новая группа</h3>
+                    <div class="modal-field"><label for="groupNameInput">Название группы</label>
+                        <input type="text" id="groupNameInput" maxlength="80" placeholder="Например, Друзья"></div>
+                    <div class="modal-field"><label>Участники</label>
+                        <div class="group-member-list">${memberOptions || '<p class="empty-list">Сначала добавьте контакты в приложение.</p>'}</div>
+                    </div>
+                    <div class="auth-error" id="groupError" role="alert"></div>
+                    <div class="modal-actions"><button class="btn-cancel" id="cancelGroup" type="button">Отмена</button>
+                        <button class="btn-primary" id="saveGroup" type="button">Создать</button></div>
+                </div>
+            </div>`;
+        document.getElementById('cancelGroup').onclick = () => { modalRoot.replaceChildren(); };
+        document.getElementById('groupModalOverlay').onclick = event => {
+            if (event.target.id === 'groupModalOverlay') modalRoot.replaceChildren();
+        };
+        document.getElementById('saveGroup').onclick = async () => {
+            const name = document.getElementById('groupNameInput').value.trim();
+            const errorEl = document.getElementById('groupError');
+            const selectedIds = [...modalRoot.querySelectorAll('.group-member-list input:checked')].map(input => input.value);
+            if (name.length < 2) { errorEl.textContent = 'Введите название не короче двух символов.'; return; }
+            if (!selectedIds.length) { errorEl.textContent = 'Выберите хотя бы одного участника.'; return; }
+
+            const saveButton = document.getElementById('saveGroup');
+            saveButton.disabled = true;
+            errorEl.textContent = 'Создаём группу…';
+            const { data: group, error: groupError } = await supabaseClient.from('chats')
+                .insert({ name, is_group: true, created_by: currentUser.id }).select().single();
+            if (groupError) {
+                errorEl.textContent = `Не удалось создать группу: ${groupError.message}`;
+                saveButton.disabled = false;
+                return;
+            }
+            const members = [currentUser.id, ...selectedIds].map(userId => ({ chat_id: group.id, user_id: userId }));
+            const { error: membersError } = await supabaseClient.from('chat_members').insert(members);
+            if (membersError) {
+                errorEl.textContent = `Группа создана, но участников добавить не удалось: ${membersError.message}`;
+                saveButton.disabled = false;
+                await loadGroups();
+                return;
+            }
+            modalRoot.replaceChildren();
+            await loadGroups();
+            openGroup(group);
+        };
+        document.getElementById('groupNameInput').focus();
     }
 
     function renderMessages() {
@@ -665,13 +839,16 @@
                 }
             }
 
-            const deleteButton = document.createElement('button');
-            deleteButton.className = 'delete-msg-btn';
-            deleteButton.type = 'button';
-            deleteButton.setAttribute('aria-label', 'Удалить сообщение');
-            deleteButton.textContent = '×';
-            deleteButton.addEventListener('click', () => deleteMessage(message.id));
-            bubble.appendChild(deleteButton);
+            if (isMine) {
+                const deleteButton = document.createElement('button');
+                deleteButton.className = 'delete-msg-btn';
+                deleteButton.type = 'button';
+                deleteButton.setAttribute('aria-label', 'Удалить моё сообщение');
+                deleteButton.title = 'Удалить моё сообщение';
+                deleteButton.textContent = '×';
+                deleteButton.addEventListener('click', () => deleteMessage(message.id));
+                bubble.appendChild(deleteButton);
+            }
             chatEl.appendChild(bubble);
         });
         chatEl.scrollTop = chatEl.scrollHeight;
@@ -679,50 +856,97 @@
 
     async function loadMessages() {
         if (messagesSub) messagesSub.unsubscribe();
-        const contactId = activeContact.id;
+        const selectedGroup = activeGroup;
+        const selectedContact = activeContact;
+        if (!selectedGroup && !selectedContact) return;
         const chatEl = document.getElementById('chat');
-        chatEl.innerHTML = 'Загрузка...';
+        chatEl.textContent = 'Загрузка…';
 
-        const { data } = await supabaseClient.from('messages').select('*')
-            .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeContact.id}),and(sender_id.eq.${activeContact.id},receiver_id.eq.${currentUser.id})`)
-            .order('created_at', { ascending: true });
+        let query = supabaseClient.from('messages').select('*');
+        if (selectedGroup) {
+            query = query.eq('chat_id', selectedGroup.id);
+        } else {
+            query = query.is('chat_id', null).or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${selectedContact.id}),and(sender_id.eq.${selectedContact.id},receiver_id.eq.${currentUser.id})`);
+        }
+        const { data, error } = await query.order('created_at', { ascending: true });
 
-        if (activeContact?.id !== contactId) return;
+        if (activeGroup?.id !== selectedGroup?.id || activeContact?.id !== selectedContact?.id) return;
+        if (error) {
+            messagesList = [];
+            chatEl.textContent = `Не удалось загрузить сообщения: ${error.message}`;
+            return;
+        }
         messagesList = data || [];
         renderMessages();
 
-        messagesSub = supabaseClient.channel('messages')
+        const conversationId = selectedGroup ? `group:${selectedGroup.id}` : `direct:${selectedContact.id}`;
+        messagesSub = supabaseClient.channel(`messages:${conversationId}`)
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
-                if ((payload.new.sender_id === currentUser.id && payload.new.receiver_id === activeContact.id) || 
-                    (payload.new.sender_id === activeContact.id && payload.new.receiver_id === currentUser.id)) {
+                const isCurrentGroup = selectedGroup && Number(payload.new.chat_id) === Number(selectedGroup.id);
+                const isCurrentDirect = !selectedGroup && !payload.new.chat_id &&
+                    ((payload.new.sender_id === currentUser.id && payload.new.receiver_id === selectedContact.id) ||
+                    (payload.new.sender_id === selectedContact.id && payload.new.receiver_id === currentUser.id));
+                if (isCurrentGroup || isCurrentDirect) {
                     loadMessages();
                 }
-            }).subscribe();
+            })
+            .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, () => loadMessages())
+            .subscribe();
     }
 
     window.deleteMessage = async (id) => {
+        const message = messagesList.find(item => String(item.id) === String(id));
+        if (!message || message.sender_id !== currentUser?.id) return;
         if (!confirm('Удалить это сообщение?')) return;
-        await supabaseClient.from('messages').delete().eq('id', id);
+        const { error } = await supabaseClient.from('messages').delete().eq('id', id).eq('sender_id', currentUser.id);
+        if (error) { alert(`Не удалось удалить сообщение: ${error.message}`); return; }
         loadMessages();
     };
 
     async function sendMessage(type = 'text', content = '') {
-        if (!activeContact) return;
+        if (!activeContact && !activeGroup) return;
         if (type === 'text') {
             content = document.getElementById('input').value.trim();
             if (!content) return;
         }
-        await supabaseClient.from('messages').insert([{ sender_id: currentUser.id, receiver_id: activeContact.id, content: content, type: type }]);
+        const row = { sender_id: currentUser.id, receiver_id: activeGroup ? null : activeContact.id,
+            chat_id: activeGroup ? activeGroup.id : null, content, type };
+        const { error } = await supabaseClient.from('messages').insert([row]);
+        if (error) { alert(`Не удалось отправить сообщение: ${error.message}`); return; }
         if (type === 'text') { document.getElementById('input').value = ''; }
     }
 
     document.getElementById('sendBtn').onclick = () => sendMessage('text');
+    document.getElementById('createGroupBtn').onclick = createGroup;
     document.getElementById('contactSearch').addEventListener('input', renderContacts);
     document.getElementById('messageSearch').addEventListener('input', renderMessages);
     document.getElementById('input').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage('text'); } };
     document.getElementById('backBtn').onclick = () => { document.getElementById('app').classList.remove('chat-open'); };
 
     document.getElementById('attachBtn').onclick = () => document.getElementById('fileInput').click();
+    const emojiList = ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😍','🥰','😘','😋','😎','🤔','🤗','😭','😢','😡','👍','👎','👏','🙏','❤️','🔥','🎉','✨','💯'];
+    const emojiPicker = document.getElementById('emojiPicker');
+    emojiList.forEach(emoji => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'emoji-option';
+        button.textContent = emoji;
+        button.setAttribute('aria-label', `Вставить ${emoji}`);
+        button.onclick = () => {
+            const input = document.getElementById('input');
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            input.setRangeText(emoji, start, end, 'end');
+            input.focus();
+            setEmojiPicker(false);
+        };
+        emojiPicker.appendChild(button);
+    });
+    function setEmojiPicker(open) {
+        emojiPicker.classList.toggle('hidden', !open);
+        document.getElementById('emojiBtn').setAttribute('aria-expanded', String(open));
+    }
+    document.getElementById('emojiBtn').onclick = () => setEmojiPicker(emojiPicker.classList.contains('hidden'));
     document.getElementById('fileInput').onchange = (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -736,9 +960,11 @@
     };
 
     document.getElementById('clearBtn').onclick = async () => {
-        if (!activeContact) return;
-        if (!confirm('Очистить переписку?')) return;
-        await supabaseClient.from('messages').delete().or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeContact.id}),and(sender_id.eq.${activeContact.id},receiver_id.eq.${currentUser.id})`);
+        if (!activeContact || activeGroup) return;
+        if (!confirm('Удалить все ваши сообщения в этой переписке? Сообщения собеседника останутся.')) return;
+        const { error } = await supabaseClient.from('messages').delete().eq('sender_id', currentUser.id)
+            .is('chat_id', null).eq('receiver_id', activeContact.id);
+        if (error) { alert(`Не удалось удалить сообщения: ${error.message}`); return; }
         loadMessages();
     };
 </script>
