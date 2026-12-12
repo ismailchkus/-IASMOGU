@@ -113,7 +113,6 @@
     .btn-primary { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:#fff; }
     .btn-danger { background:#ef4444; color:#fff; }
 
-    /* Стили для Админки */
     .admin-user-card { display:flex; align-items:center; justify-content:space-between; padding:10px; background:#0f0f16; border:1px solid #2a2a3a; border-radius:10px; margin-bottom:8px; }
     .admin-user-info { display:flex; align-items:center; gap:10px; }
     .admin-user-info .name { color:#fff; font-weight:600; font-size:14px; }
@@ -227,10 +226,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+    // ⚠️ ВНИМАНИЕ: Ключ в кавычках, как и положено!
     const SUPABASE_URL = 'https://fjpjdyrdnzypgqkcswbi.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_4WZm6Me5L6WP1IgVz1hRWw_YO-lxFqz';
-
-    const debugBox = document.getElementById('debug-box');
 
     const debugBox = document.getElementById('debug-box');
     function showError(msg) {
@@ -240,7 +238,7 @@
 
     let supabaseClient = null;
     try {
-        if (SUPABASE_ANON_KEY === 'sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz' || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.length < 10) {
+        if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.length < 10) {
             showError("ОШИБКА: Вы не вставили ключ Supabase в код!");
         } else {
             supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -429,7 +427,6 @@
         const modalRoot = document.getElementById('modalRoot');
         modalRoot.innerHTML = `<div class="modal-overlay"><div class="modal"><h3>Загрузка...</h3></div></div>`;
         
-        // Получаем всех пользователей
         const { data: users, error } = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: false });
         
         if (error) {
@@ -469,11 +466,9 @@
         `;
     };
 
-    // Функция удаления пользователя
     window.deleteUser = async (userId, username) => {
         if (!confirm(`Вы уверены, что хотите УДАЛИТЬ пользователя "${username}" и все его сообщения?`)) return;
         
-        // Вызываем нашу SQL-функцию для удаления из Auth
         const { error } = await supabaseClient.rpc('delete_user_by_id', { target_id: userId });
         
         if (error) {
@@ -481,7 +476,7 @@
         } else {
             alert('Пользователь успешно удален!');
             document.getElementById('modalRoot').innerHTML = '';
-            loadContacts(); // Обновляем список чатов
+            loadContacts();
         }
     };
 
@@ -503,7 +498,6 @@
                     document.getElementById('userName').textContent = myProfile.username;
                     setAvatarUI(document.getElementById('userAvatar'), myProfile.username, myProfile.avatar_url);
                     
-                    // ПРОВЕРКА НА АДМИНА
                     if (myProfile.username.toLowerCase() === 'ismailka') {
                         document.getElementById('adminBadge').classList.remove('hidden');
                         document.getElementById('adminBtn').classList.remove('hidden');
