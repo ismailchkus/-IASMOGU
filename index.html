@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>Мессенджер</title>
 <style>
     * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
@@ -25,8 +26,6 @@
     .auth-switch a { color:#8b9cf7; cursor:pointer; text-decoration:none; font-weight:600; }
     .auth-switch a:hover { text-decoration:underline; }
     .hidden { display:none !important; }
-    
-    #debug-box { display:none; position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#ef4444; color:#fff; padding:15px 25px; border-radius:10px; font-weight:bold; z-index:9999; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.5); max-width:90%; }
 
     .app { width:100%; max-width:1100px; height:90dvh; max-height:820px; background:#111118; border-radius:20px; display:flex; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.6); border:1px solid #1e1e2a; }
     
@@ -226,9 +225,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-    // Ключ в кавычках
+    // Ключ, который ты дал, вставлен сюда
     const SUPABASE_URL = 'https://fjpjdyrdnzypgqkcswbi.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_4WZm6Me5L6WP1IgVz1hRWw_YO-lxFqz';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4WZm6Me5L6WPIIgVz1hRWw_YO-lxFqz';
 
     let supabaseClient = null;
     try {
