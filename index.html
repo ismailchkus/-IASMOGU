@@ -854,6 +854,13 @@
         chatEl.scrollTop = chatEl.scrollHeight;
     }
 
+    function removeMessageFromCurrentView(id) {
+        if (id == null) return;
+        const previousLength = messagesList.length;
+        messagesList = messagesList.filter(message => String(message.id) !== String(id));
+        if (messagesList.length !== previousLength) renderMessages();
+    }
+
     async function loadMessages() {
         if (messagesSub) messagesSub.unsubscribe();
         const selectedGroup = activeGroup;
@@ -890,8 +897,14 @@
                     loadMessages();
                 }
             })
-            .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, () => loadMessages())
-            .subscribe();
+            .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, payload => {
+                removeMessageFromCurrentView(payload.old?.id);
+            })
+            .subscribe((status, error) => {
+                if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                    console.error(`Realtime ${status.toLowerCase()}:`, error?.message || 'Нет подробностей');
+                }
+            });
     }
 
     window.deleteMessage = async (id) => {
@@ -900,7 +913,7 @@
         if (!confirm('Удалить это сообщение?')) return;
         const { error } = await supabaseClient.from('messages').delete().eq('id', id).eq('sender_id', currentUser.id);
         if (error) { alert(`Не удалось удалить сообщение: ${error.message}`); return; }
-        loadMessages();
+        removeMessageFromCurrentView(id);
     };
 
     async function sendMessage(type = 'text', content = '') {
@@ -911,8 +924,12 @@
         }
         const row = { sender_id: currentUser.id, receiver_id: activeGroup ? null : activeContact.id,
             chat_id: activeGroup ? activeGroup.id : null, content, type };
-        const { error } = await supabaseClient.from('messages').insert([row]);
+        const { data: sentMessage, error } = await supabaseClient.from('messages').insert([row]).select().single();
         if (error) { alert(`Не удалось отправить сообщение: ${error.message}`); return; }
+        if (sentMessage) {
+            messagesList.push(sentMessage);
+            renderMessages();
+        }
         if (type === 'text') { document.getElementById('input').value = ''; }
     }
 
@@ -965,7 +982,8 @@
         const { error } = await supabaseClient.from('messages').delete().eq('sender_id', currentUser.id)
             .is('chat_id', null).eq('receiver_id', activeContact.id);
         if (error) { alert(`Не удалось удалить сообщения: ${error.message}`); return; }
-        loadMessages();
+        messagesList = messagesList.filter(message => message.sender_id !== currentUser.id);
+        renderMessages();
     };
 </script>
 </body>

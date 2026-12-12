@@ -9,6 +9,26 @@ ALTER TABLE public.messages
 CREATE INDEX IF NOT EXISTS messages_chat_id_created_at_idx
     ON public.messages (chat_id, created_at);
 
+-- Realtime events are required for chats to update without a page reload.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime'
+    ) THEN
+        RAISE EXCEPTION 'Supabase Realtime publication was not found';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_publication_tables
+        WHERE pubname = 'supabase_realtime'
+          AND schemaname = 'public'
+          AND tablename = 'messages'
+    ) THEN
+        ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;
+    END IF;
+END
+$$;
+
 -- Replace legacy permissive read/send policies with conversation-scoped policies.
 DROP POLICY IF EXISTS "Users can send messages." ON public.messages;
 DROP POLICY IF EXISTS "Users can view own messages." ON public.messages;
